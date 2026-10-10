@@ -1,0 +1,150 @@
+"""
+player's shark including movement, turning, and staying inside the world
+"""
+
+import math
+import arcade
+from constants import (ACCELERATION, BOOST_SPEED, BOOST_TURN_FACTOR, CRUISE_SPEED, DECELERATION, FLOOR_Y,
+                       IDLE_SPEED, IMAGES, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SURFACE_Y, TURN_RATE,
+                       WORLD_WIDTH)
+
+
+def angle_difference(a, b):
+    """
+    Return the smallest signed angle in radians that turns angle a into angle b
+    result is between -pi and pi: positive means turn counter-clockwise
+    negative means turn clockwise
+    i.e. going 350 degrees to 10 degrees gives +20
+    """
+    # shift by pi wrap into the range 0..2pi with modulo then shift back by pi
+    return (b - a + math.pi) % math.tau - math.pi
+
+
+class Shark(arcade.Sprite):
+    """A sprite that steers toward a direction instead of moving instantly"""
+    def __init__(self, x, y):
+        # Load the shark picture chosen in constants.py
+        picture = arcade.load_texture(IMAGES / SHARK_IMAGE)
+        # movement code below treats a heading of 0 as "facing right" so
+        # the picture has to face right too
+        # If it faces left just mirror it left to right
+        # but this only changes how it's drawn
+        facing_right = picture.flip_left_right() if SHARK_IMAGE_FACES_LEFT else picture
+        # arcade.Sprite init
+        super().__init__(facing_right, center_x=x, center_y=y)
+
+        # keep a flipped copy of the picture for swimming left
+        # facing left means rotating the sprite 180 degrees which would put dorsal fin underneath
+        # Flipping the picture top-to-bottom first cancels that out so the fin stays on top
+        self.facing_textures = (facing_right, facing_right.flip_top_bottom())
+        # Scale picture so shark is SHARK_LENGTH pixels long on screen
+        # whatever size the image file happens to be
+        self.scale = SHARK_LENGTH / facing_right.width
+
+        self.heading = 0.0          # direction the shark points in radians: 0 = right, pi/2 = up
+        self.speed = 0.0            # current speed in pixels per second
+        self.boosting = False       # True while actually boosting (speed gauge turns orange)
+        self.facing_left = False    # picture direction
+
+        # What the player is asking for this frame
+        # steer() fills these in and update() uses them each frame
+        self.target_angle = None    # direction to swim toward or None when there's no input
+        self.throttle = 0.0         # 0 to 1 for how hard the player is pushing input
+        self.wants_boost = False    # True while the boost button is held
+
+    def steer(self, target_angle, throttle, boost):
+        """Record what angle the player wants this frame"""
+        self.target_angle = target_angle
+        self.throttle = throttle
+        self.wants_boost = boost
+
+    def update(self, delta_time=1 / 60, *args, **kwargs):
+        """Move the shark one frame, delta_time is seconds since last frame"""
+        # boosting only counts while the player is steering somewhere
+        # it's stored on the shark so the speed gauge can show it
+        self.boosting = self.wants_boost and self.throttle > 0
+
+        # 1. turn toward direction the player is steering
+        if self.target_angle is not None and self.throttle > 0:
+            # most the shark may turn this frame (less while boosting)
+            max_turn = TURN_RATE * (BOOST_TURN_FACTOR if self.boosting else 1.0) * delta_time
+            # how far it would have to turn to point straight at the target
+            needed = angle_difference(self.heading, self.target_angle)
+            # turn by the amount needed but never more than max_turn either way
+            self.heading += max(-max_turn, min(max_turn, needed))
+            # wrap heading back into -pi..pi so it doesn't keep growing
+            # after many full circles, direction itself is unchanged
+            self.heading = angle_difference(0.0, self.heading)
+            # the speed to aim for: boost speed or cruise speed scaled by how
+            # hard the player is pushing but never below idle drift
+            target_speed = BOOST_SPEED if self.boosting else max(IDLE_SPEED, CRUISE_SPEED * self.throttle)
+        else:
+            # No input = keep the current heading and ease down to a gentle drift
+            target_speed = IDLE_SPEED
+
+        # 2. speed up or slow down gradually toward the target speed
+        if self.speed < target_speed:
+            # Speed up but stop exactly at the target instead of overshooting
+            self.speed = min(target_speed, self.speed + ACCELERATION * delta_time)
+        else:
+            # Slow down but stop exactly at the target instead of undershooting
+            self.speed = max(target_speed, self.speed - DECELERATION * delta_time)
+
+        # 3. move along the heading
+        # cos/sin split the speed into horizontal and vertical parts
+        # scaling by delta_time keeps the shark's speed the same at any frame rate
+        self.center_x += math.cos(self.heading) * self.speed * delta_time
+        self.center_y += math.sin(self.heading) * self.speed * delta_time
+
+        # 4. stay inside the world, below the surface and above the sand
+        self._keep_in_bounds()
+
+        # 5. point the picture the way the shark is heading
+        self._face_heading()
+
+    def _keep_in_bounds(self):
+        """Push the shark back inside the world if it swam past an edge"""
+        half = SHARK_LENGTH / 2  # distance from the shark's center to its nose or tail
+
+        # Left and right edges: keep the whole body on the map
+        self.center_x = max(half, min(WORLD_WIDTH - half, self.center_x))
+
+        # how far the body reaches above and below its center
+        # pointing straight up or down the nose or tail sticks out a full half length
+        reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
+
+        # Water surface: the shark can't leave the water so push it back
+        # down if any part of it pokes up into the sky
+        highest_point = self.center_y + reach
+        if highest_point > SURFACE_Y:
+            self.center_y -= highest_point - SURFACE_Y
+
+        # Sea floor: lift the shark straight up if any part of it dips into the sand
+        # in both cases the heading is untouched so the shark skims
+        # along the edge and steering away still works
+        lowest_point = self.center_y - reach
+        if lowest_point < FLOOR_Y:
+            self.center_y += FLOOR_Y - lowest_point
+
+    def _face_heading(self):
+        """Pick the right picture and rotate it to match the heading"""
+        # cos(heading) is positive when moving right and negative when moving left
+        horizontal = math.cos(self.heading)
+
+        # switch pictures once the shark is clearly heading the other way
+        # without this gap swimming straight up or down (cos near 0) would
+        # flicker between the two pictures every frame
+        if horizontal < -0.2:
+            self.facing_left = True
+        elif horizontal > 0.2:
+            self.facing_left = False
+
+        # Index 0 is the right facing picture and index 1 is left facing
+        # False and True work as 0 and 1 here
+        self.texture = self.facing_textures[self.facing_left]
+
+        # Rotate the sprite to match the heading
+        # Arcade measures angles in degrees clockwise while
+        # heading is radians counter-clockwise
+        # so flip the sign
+        self.angle = -math.degrees(self.heading)
