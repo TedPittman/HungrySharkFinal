@@ -34,6 +34,10 @@ SHARK_IMAGE = "great_white_shark.webp"
 # which way shark in picture is facing
 SHARK_IMAGE_FACES_LEFT = True
 
+# fish picture
+FISH_1_IMAGE = "fish_1.webp"
+FISH_1_IMAGE_FACES_LEFT = True
+
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
 IDLE_SPEED = 45           # gentle drift when there's no input (never fully stops)
@@ -45,6 +49,17 @@ TURN_RATE = 3.6           # fastest the shark can turn in radians per second (3.
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
 MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full speed
+
+# fish movement
+FISH_LENGTH = 50
+IDLE_SPEED = 50
+CRUISE_SPEED = 100   
+ACCELERATION = 200
+DECELERATION = 100
+
+# fish pathing
+FISH_PATH = [(-150, 150), (150, 150),
+             (-150, -150), (150, -150)]
 
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark

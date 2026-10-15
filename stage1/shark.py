@@ -52,11 +52,24 @@ class Shark(arcade.Sprite):
         self.throttle = 0.0         # 0 to 1 for how hard the player is pushing input
         self.wants_boost = False    # True while the boost button is held
 
+        # r = 5                                           # radius
+        # self.hit_box = arcade.hitbox.HitBox(                 # bounds for sharks hitbox
+        #     [(-r, -r), (r, -r), (r, r), (-r, r)],
+        #     position=(0, 0),
+        #     scale=(1, 1),
+        # )
+
     def steer(self, target_angle, throttle, boost):
         """Record what angle the player wants this frame"""
         self.target_angle = target_angle
         self.throttle = throttle
         self.wants_boost = boost
+
+    def eat(self, fish_list):
+        hits = arcade.check_for_collision_with_list(self, fish_list)
+
+        for fish in hits:
+            fish.remove_from_sprite_lists()
 
     def update(self, delta_time=1 / 60, *args, **kwargs):
         """Move the shark one frame, delta_time is seconds since last frame"""
