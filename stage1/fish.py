@@ -4,8 +4,8 @@ generic fish class has random pathing
 import math
 import random
 import arcade
-from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, IDLE_SPEED, 
-                       CRUISE_SPEED, ACCELERATION, DECELERATION, WORLD_WIDTH, TURN_RATE,
+from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED, 
+                       FISH_CRUISE_SPEED, FISH_ACCELERATION, FISH_DECELERATION, WORLD_WIDTH, FISH_TURN_RATE,
                        SURFACE_Y, FLOOR_Y, FISH_PATH)
 
 def angle_difference(a, b):
@@ -56,21 +56,21 @@ class Fish(arcade.Sprite):
                                        self.path_x - self.center_x)
 
         if self.target_angle is not None:
-            max_turn = TURN_RATE * delta_time
+            max_turn = FISH_TURN_RATE * delta_time
             needed = angle_difference(self.heading, self.target_angle)
             self.heading += max(-max_turn, min(max_turn, needed))
 
             self.heading = angle_difference(0.0, self.heading)
-            target_speed = IDLE_SPEED
+            target_speed = FISH_IDLE_SPEED
         else:
             target_speed = 0
 
         if self.speed < target_speed:
             # Speed up but stop exactly at the target instead of overshooting
-            self.speed = min(target_speed, self.speed + ACCELERATION * delta_time)
+            self.speed = min(target_speed, self.speed + FISH_ACCELERATION * delta_time)
         else:
             # Slow down but stop exactly at the target instead of undershooting
-            self.speed = max(target_speed, self.speed - DECELERATION * delta_time)
+            self.speed = max(target_speed, self.speed - FISH_DECELERATION * delta_time)
 
         # 3. move along the heading
         # cos/sin split the speed into horizontal and vertical parts

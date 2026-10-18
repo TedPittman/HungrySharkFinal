@@ -40,22 +40,31 @@ FISH_1_IMAGE_FACES_LEFT = True
 
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
-IDLE_SPEED = 45           # gentle drift when there's no input (never fully stops)
-CRUISE_SPEED = 280        # normal top speed in pixels per second
-BOOST_SPEED = 560         # top speed while boosting
-ACCELERATION = 650        # how quickly speed rises in pixels per second
-DECELERATION = 420        # how quickly speed falls in pixels per second
-TURN_RATE = 3.6           # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
-BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
+SHARK_IDLE_SPEED = 45     # gentle drift when there's no input (never fully stops)
+SHARK_CRUISE_SPEED = 280  # normal top speed in pixels per second
+SHARK_ACCELERATION = 650  # how quickly speed rises in pixels per second
+SHARK_DECELERATION = 420  # how quickly speed falls in pixels per second
+SHARK_TURN_RATE = 3.6     # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
 MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full speed
 
+# boosting
+MAX_BOOST = 100
+BOOST_SPEED = 560         # top speed while boosting
+BOOST_COOLDOWN = 300      # number of frames for cooldown
+BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
+
+# health and score
+MAX_HEALTH = 1000
+FISH_SCORE = 100
+
 # fish movement
 FISH_LENGTH = 50
-IDLE_SPEED = 50
-CRUISE_SPEED = 100   
-ACCELERATION = 200
-DECELERATION = 100
+FISH_IDLE_SPEED = 50
+FISH_CRUISE_SPEED = 100   
+FISH_ACCELERATION = 200
+FISH_DECELERATION = 100
+FISH_TURN_RATE = 3.6
 
 # fish pathing
 FISH_PATH = [(-150, 150), (150, 150),
@@ -75,3 +84,4 @@ HUD_PANEL = (0, 20, 40, 150)      # see through backing behind HUD text (R, G, B
 HUD_TEXT = (220, 235, 245)        # light text color
 SPEED_COLOR = (90, 200, 255)      # speed bar while cruising
 BOOST_COLOR = (255, 170, 60)      # speed bar while boosting
+MAX_HEALTH_COLOR = (1, 255, 3)    # health bar at max
