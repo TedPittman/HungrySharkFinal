@@ -331,6 +331,7 @@ class SharkGame(arcade.Window):
             red = 255
             green = int(255 * fraction * 2)
         return (red, green, 0)
+    
         
     def draw_controls(self):
         """A strip along the bottom of the screen listing the controls"""

@@ -88,7 +88,7 @@ class Shark(arcade.Sprite):
         """Move the shark one frame, delta_time is seconds since last frame"""
         # boosting only counts while the player is steering somewhere
         # it's stored on the shark so the speed gauge can show it
-        self.boosting = self.wants_boost and self.throttle > 0 and self.boost_in_tank > 0
+        self.boosting = self.wants_boost and self.throttle > 0 
 
         # 1. turn toward direction the player is steering
         if self.target_angle is not None and self.throttle > 0:
