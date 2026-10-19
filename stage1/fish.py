@@ -5,7 +5,7 @@ import math
 import random
 import arcade
 from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED, 
-                       FISH_CRUISE_SPEED, FISH_ACCELERATION, FISH_DECELERATION, WORLD_WIDTH, FISH_TURN_RATE,
+                       FISH_ACCELERATION, FISH_DECELERATION, WORLD_WIDTH, FISH_TURN_RATE,
                        SURFACE_Y, FLOOR_Y, FISH_PATH)
 
 def angle_difference(a, b):

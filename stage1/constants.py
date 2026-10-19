@@ -61,14 +61,13 @@ FISH_SCORE = 100
 # fish movement
 FISH_LENGTH = 50
 FISH_IDLE_SPEED = 50
-FISH_CRUISE_SPEED = 100   
+FISH_TURN_RATE= 8.0
 FISH_ACCELERATION = 200
 FISH_DECELERATION = 100
-FISH_TURN_RATE = 3.6
 
 # fish pathing
-FISH_PATH = [(-150, 150), (150, 150),
-             (-150, -150), (150, -150)]
+FISH_PATH = [(-150, 50), (150, 50),
+             (-150, -50), (150, -50)]
 
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark
