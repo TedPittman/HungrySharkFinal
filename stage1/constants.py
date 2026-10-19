@@ -40,15 +40,23 @@ FISH_1_IMAGE_FACES_LEFT = True
 
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
-IDLE_SPEED = 45           # gentle drift when there's no input (never fully stops)
-CRUISE_SPEED = 280        # normal top speed in pixels per second
-BOOST_SPEED = 560         # top speed while boosting
-ACCELERATION = 650        # how quickly speed rises in pixels per second
-DECELERATION = 420        # how quickly speed falls in pixels per second
-TURN_RATE = 3.6           # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
-BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
+SHARK_IDLE_SPEED = 45     # gentle drift when there's no input (never fully stops)
+SHARK_CRUISE_SPEED = 280  # normal top speed in pixels per second
+SHARK_ACCELERATION = 650  # how quickly speed rises in pixels per second
+SHARK_DECELERATION = 420  # how quickly speed falls in pixels per second
+SHARK_TURN_RATE = 3.6     # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
 MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full speed
+
+# boosting
+MAX_BOOST = 100
+BOOST_SPEED = 560         # top speed while boosting
+BOOST_COOLDOWN = 300      # number of frames for cooldown
+BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
+
+# health and score
+MAX_HEALTH = 1000
+FISH_SCORE = 100
 
 # fish movement
 FISH_LENGTH = 50

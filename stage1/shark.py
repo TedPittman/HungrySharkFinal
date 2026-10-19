@@ -4,9 +4,10 @@ player's shark including movement, turning, and staying inside the world
 
 import math
 import arcade
-from constants import (ACCELERATION, BOOST_SPEED, BOOST_TURN_FACTOR, CRUISE_SPEED, DECELERATION, FLOOR_Y,
-                       IDLE_SPEED, IMAGES, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SURFACE_Y, TURN_RATE,
-                       WORLD_WIDTH)
+from constants import (BOOST_SPEED, BOOST_TURN_FACTOR, SHARK_DECELERATION, FISH_SCORE, FLOOR_Y,
+                       IMAGES, MAX_BOOST, MAX_HEALTH, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, 
+                       SHARK_IDLE_SPEED, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, 
+                       SURFACE_Y, SHARK_TURN_RATE, WORLD_WIDTH)
 
 
 def angle_difference(a, b):
@@ -46,6 +47,11 @@ class Shark(arcade.Sprite):
         self.boosting = False       # True while actually boosting (speed gauge turns orange)
         self.facing_left = False    # picture direction
 
+        # shark starts with 1000 health and 100 boost
+        self.health = MAX_HEALTH
+        self.boost_in_tank = MAX_BOOST
+        self.score = 0
+
         # What the player is asking for this frame
         # steer() fills these in and update() uses them each frame
         self.target_angle = None    # direction to swim toward or None when there's no input
@@ -64,16 +70,30 @@ class Shark(arcade.Sprite):
         for fish in hits:
             fish.remove_from_sprite_lists()
 
+            self.add_score(FISH_SCORE)        # add score
+            self.update_health(FISH_SCORE)    # feed the shark
+
+    def update_health(self, change):
+        self.health = min(self.health + change, MAX_HEALTH)
+        if self.health <= 0:
+            self.shark_dies()
+            
+    def add_score(self, amount):
+        self.score += amount
+
+    def shark_dies(self):
+        arcade.close_window()
+
     def update(self, delta_time=1 / 60, *args, **kwargs):
         """Move the shark one frame, delta_time is seconds since last frame"""
         # boosting only counts while the player is steering somewhere
         # it's stored on the shark so the speed gauge can show it
-        self.boosting = self.wants_boost and self.throttle > 0
+        self.boosting = self.wants_boost and self.throttle > 0 
 
         # 1. turn toward direction the player is steering
         if self.target_angle is not None and self.throttle > 0:
             # most the shark may turn this frame (less while boosting)
-            max_turn = TURN_RATE * (BOOST_TURN_FACTOR if self.boosting else 1.0) * delta_time
+            max_turn = SHARK_TURN_RATE * (BOOST_TURN_FACTOR if self.boosting else 1.0) * delta_time
             # how far it would have to turn to point straight at the target
             needed = angle_difference(self.heading, self.target_angle)
             # turn by the amount needed but never more than max_turn either way
@@ -83,29 +103,32 @@ class Shark(arcade.Sprite):
             self.heading = angle_difference(0.0, self.heading)
             # the speed to aim for: boost speed or cruise speed scaled by how
             # hard the player is pushing but never below idle drift
-            target_speed = BOOST_SPEED if self.boosting else max(IDLE_SPEED, CRUISE_SPEED * self.throttle)
+            target_speed = BOOST_SPEED if self.boosting else max(SHARK_IDLE_SPEED, SHARK_CRUISE_SPEED * self.throttle)
         else:
             # No input = keep the current heading and ease down to a gentle drift
-            target_speed = IDLE_SPEED
+            target_speed = SHARK_IDLE_SPEED
 
         # 2. speed up or slow down gradually toward the target speed
         if self.speed < target_speed:
             # Speed up but stop exactly at the target instead of overshooting
-            self.speed = min(target_speed, self.speed + ACCELERATION * delta_time)
+            self.speed = min(target_speed, self.speed + SHARK_ACCELERATION * delta_time)
         else:
             # Slow down but stop exactly at the target instead of undershooting
-            self.speed = max(target_speed, self.speed - DECELERATION * delta_time)
+            self.speed = max(target_speed, self.speed - SHARK_DECELERATION * delta_time)
 
-        # 3. move along the heading
+        # 3. update the sharks health, depending on how fast it is moving
+        self.update_health(-self.speed / 700)
+
+        # 4. move along the heading
         # cos/sin split the speed into horizontal and vertical parts
         # scaling by delta_time keeps the shark's speed the same at any frame rate
         self.center_x += math.cos(self.heading) * self.speed * delta_time
         self.center_y += math.sin(self.heading) * self.speed * delta_time
 
-        # 4. stay inside the world, below the surface and above the sand
+        # 5. stay inside the world, below the surface and above the sand
         self._keep_in_bounds()
 
-        # 5. point the picture the way the shark is heading
+        # 6. point the picture the way the shark is heading
         self._face_heading()
 
     def _keep_in_bounds(self):
