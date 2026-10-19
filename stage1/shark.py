@@ -5,7 +5,7 @@ player's shark including movement, turning, and staying inside the world
 import math
 import arcade
 from constants import (ACCELERATION, BOOST_SPEED, BOOST_TURN_FACTOR, CRUISE_SPEED, DECELERATION, FLOOR_Y,
-                       IDLE_SPEED, IMAGES, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SURFACE_Y, TURN_RATE,
+                       IDLE_SPEED, IMAGES,  MAX_HEALTH, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SURFACE_Y, TURN_RATE,
                        WORLD_WIDTH, PIXELS_PER_METER)
 
 
@@ -51,6 +51,9 @@ class Shark(arcade.Sprite):
         self.target_angle = None    # direction to swim toward or None when there's no input
         self.throttle = 0.0         # 0 to 1 for how hard the player is pushing input
         self.wants_boost = False    # True while the boost button is held
+
+        self.score = 0
+        self.health = MAX_HEALTH
 
     def steer(self, target_angle, throttle, boost):
         """Record what angle the player wants this frame"""

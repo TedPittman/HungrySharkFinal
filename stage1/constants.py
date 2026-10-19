@@ -4,6 +4,7 @@ Tuning values
 """
 
 from pathlib import Path
+import arcade
 
 # Folder that holds the PNG images
 IMAGES = Path(__file__).resolve().parent.parent / "images"
@@ -51,14 +52,47 @@ PIXELS_PER_METER = 30     # How many pixels the shark has to move up or down bef
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark
 
+# Max Health of Shark
+MAX_HEALTH = 1000
+
 # sky
 SKY_HORIZON = (182, 224, 245)     # pale blue right above the water
 SKY_TOP = (88, 150, 222)          # deeper blue at the top of the world
 SURFACE_LINE = (230, 248, 255)    # white line where the water meets the sky
 
 # HUD
-# drawn in screen pixels on top of the game
-HUD_PANEL = (0, 20, 40, 150)      # see through backing behind HUD text (R, G, B, alpha)
-HUD_TEXT = (220, 235, 245)        # light text color
+PANEL_COLOR = (0, 20, 40, 150)    # see through backing behind HUD text (R, G, B, alpha)
+TEXT_COLOR = (220, 235, 245)      # light text color
+BAR_COLOR = (255, 255, 255, 40)   # color of faint box that shows bar's full length
 SPEED_COLOR = (90, 200, 255)      # speed bar while cruising
 BOOST_COLOR = (255, 170, 60)      # speed bar while boosting
+
+# Panel layouts
+PANEL_LEFT = 12                   # left edge of the gauge's backing panel
+PANEL_WIDTH = 240                 # width of the backing panel
+SMALL_PANEL_WIDTH = 75            # width of the smaller panel
+PANEL_HEIGHT = 28                 # height of the panel
+
+# Progress bars
+BAR_LEFT = 40                     # where the bar starts
+BAR_WIDTH = 200                   # length of the bar when full
+BAR_HEIGHT = 14                   # thickness of the bar
+
+# Bottom of the gauges (distance from top of screen)
+HEALTH_GAUGE_BOTTOM = 40           
+SPEED_GAUGE_BOTTOM = 80            
+DEPTH_GAUGE_BOTTOM = 120
+
+# Icon image files
+DEPTH_ICON = "depth_icon.png"
+SPEED_ICON = "speedometer.png"
+HEALTH_ICON = "heart.webp"
+
+# Icon Image Bounds Defined
+DEPTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + 4, 20, 20)
+SPEED_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - SPEED_GAUGE_BOTTOM + 4, 20, 20)
+HEALTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - HEALTH_GAUGE_BOTTOM + 4, 20, 20)
+
+# Controls info text and location 
+CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost"
+CONTROLS_HEIGHT = 40             # height of the strip behind the controls text
