@@ -6,7 +6,7 @@ import math
 import arcade
 from constants import (ACCELERATION, BOOST_SPEED, BOOST_TURN_FACTOR, CRUISE_SPEED, DECELERATION, FLOOR_Y,
                        IDLE_SPEED, IMAGES, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SURFACE_Y, TURN_RATE,
-                       WORLD_WIDTH)
+                       WORLD_WIDTH, PIXELS_PER_METER)
 
 
 def angle_difference(a, b):
@@ -148,3 +148,10 @@ class Shark(arcade.Sprite):
         # heading is radians counter-clockwise
         # so flip the sign
         self.angle = -math.degrees(self.heading)
+
+    def get_depth(self):
+        """How far below the water surface the shark is, in meters"""
+        half = SHARK_LENGTH / 2
+        reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
+        return (SURFACE_Y - self.center_y - reach) / PIXELS_PER_METER
+        # subtracting reach so depth is measured from top of shark

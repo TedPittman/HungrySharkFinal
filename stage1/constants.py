@@ -45,6 +45,8 @@ TURN_RATE = 3.6           # fastest the shark can turn in radians per second (3.
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
 MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full speed
+PIXELS_PER_METER = 30     # How many pixels the shark has to move up or down before depth changes by 1 meter
+# PIXELS_PER_METER is set to thirty because the shark is 150 pixels and great white sharks are around 5 meters avg
 
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark

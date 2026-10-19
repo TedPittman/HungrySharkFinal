@@ -18,7 +18,7 @@ from arcade.shape_list import ShapeElementList, create_line, create_rectangle_fi
 from constants import (BACKGROUND_COLOR, BOOST_COLOR, BOOST_SPEED, CAMERA_SMOOTHING, HUD_PANEL, HUD_TEXT, IMAGES,
                        MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, SCREEN_TITLE, SCREEN_WIDTH,
                        SKY_HORIZON, SKY_TOP, SPEED_COLOR, SURFACE_LINE, SURFACE_Y, TILE_SIZE, WORLD_HEIGHT,
-                       WORLD_WIDTH)
+                       WORLD_WIDTH, PIXELS_PER_METER)
 from shark import Shark
 
 # Keys that steer in each direction
@@ -37,14 +37,21 @@ CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Cl
 
 # Layout of the speed gauge in top left corner, in window pixels
 # from the left edge and down from the top edge
-GAUGE_LEFT = 12            # left edge of the gauge's backing panel
-GAUGE_RIGHT = 252          # right edge of the backing panel
-GAUGE_TOP = 12             # gap between the top of the window and the panel
-GAUGE_HEIGHT = 44          # height of the panel
-BAR_LEFT = 86              # where the bar starts
-BAR_WIDTH = 150            # length of the bar when full
-BAR_HEIGHT = 14            # thickness of the bar
-CONTROLS_HEIGHT = 40       # height of the strip behind the controls text
+SPEED_GAUGE_LEFT = 12            # left edge of the gauge's backing panel
+SPEED_GAUGE_RIGHT = 252          # right edge of the backing panel
+SPEED_GAUGE_TOP = 12             # gap between the top of the window and the panel
+SPEED_GAUGE_HEIGHT = 44          # height of the panel
+BAR_LEFT = 86                    # where the bar starts
+BAR_WIDTH = 150                  # length of the bar when full
+BAR_HEIGHT = 14                  # thickness of the bar
+CONTROLS_HEIGHT = 40             # height of the strip behind the controls text
+
+# Layout of the depth gauge in top left corner, in window pixels
+# from the left edge and down from the top edge
+DEPTH_GAUGE_LEFT = SCREEN_WIDTH - 60            # left edge of the gauge's backing panel
+DEPTH_GAUGE_RIGHT = SCREEN_WIDTH - 16           # right edge of the backing panel
+DEPTH_GAUGE_TOP = 12                            # gap between the top of the window and the panel
+DEPTH_GAUGE_HEIGHT = 44                         # height of the panel
 
 
 def build_sea_floor():
@@ -122,8 +129,13 @@ class SharkGame(arcade.Window):
         # Text objects are built once and reused
         # Building text is slower
         top = self.height   # y of the top edge of the window
-        self.speed_label = arcade.Text("SPEED", GAUGE_LEFT + 12, top - GAUGE_TOP - GAUGE_HEIGHT / 2,
+        self.speed_label = arcade.Text("SPEED", SPEED_GAUGE_LEFT + 12, top - SPEED_GAUGE_TOP - SPEED_GAUGE_HEIGHT / 2,
                                        HUD_TEXT, 12, bold=True, anchor_y="center")
+        self.speed_tracker = arcade.Text(str(int(self.shark.speed/PIXELS_PER_METER)) + " m/s", SPEED_GAUGE_LEFT +
+                                         SPEED_GAUGE_RIGHT / 2,  top - SPEED_GAUGE_TOP -
+                                         SPEED_GAUGE_HEIGHT / 2 + 1, HUD_TEXT, 12, bold=True, anchor_y="center")
+        self.depth_label = arcade.Text(str(int(self.shark.get_depth())), DEPTH_GAUGE_LEFT + 21, top - DEPTH_GAUGE_TOP -
+                                       DEPTH_GAUGE_HEIGHT / 2, HUD_TEXT, 12, bold=True, anchor_y="center")
         self.controls_text = arcade.Text(CONTROLS_TEXT, self.width / 2, CONTROLS_HEIGHT / 2,
                                          HUD_TEXT, 12, anchor_x="center", anchor_y="center")
 
@@ -237,20 +249,25 @@ class SharkGame(arcade.Window):
         # everything and doesn't move with the world
         self.gui_camera.use()
         self.draw_speed_gauge()
+        self.draw_depth_gauge()
         self.draw_controls()
 
     def draw_speed_gauge(self):
         """A bar in the top-left corner that fills up as the shark speeds up"""
-        top = self.height   # y of the top edge of the window
 
-        # see through panel behind the gauge so it's readable over the sky or water
-        panel_top = top - GAUGE_TOP
-        panel_bottom = panel_top - GAUGE_HEIGHT
-        arcade.draw_lrbt_rectangle_filled(GAUGE_LEFT, GAUGE_RIGHT, panel_bottom, panel_top, HUD_PANEL)
+        # see through panel behind the gauge, so it's readable over the sky or water
+        panel_top = self.height - SPEED_GAUGE_TOP
+        panel_bottom = panel_top - SPEED_GAUGE_HEIGHT
+        arcade.draw_lrbt_rectangle_filled(SPEED_GAUGE_LEFT, SPEED_GAUGE_RIGHT, panel_bottom, panel_top, HUD_PANEL)
         self.speed_label.draw()    # the word "SPEED"
 
+        # update the speed tracker to reflect the shark's current speed
+        self.speed_tracker = arcade.Text(str(int(self.shark.speed/PIXELS_PER_METER)) + " m/s", SPEED_GAUGE_LEFT +
+                                         SPEED_GAUGE_RIGHT / 2, panel_top -
+                                         SPEED_GAUGE_HEIGHT / 2 + 1, HUD_TEXT, 12, bold=True, anchor_y="center")
+
         # bar centered vertically in the panel
-        bar_bottom = panel_bottom + (GAUGE_HEIGHT - BAR_HEIGHT) / 2
+        bar_bottom = panel_bottom + (SPEED_GAUGE_HEIGHT - BAR_HEIGHT) / 2
         bar_top = bar_bottom + BAR_HEIGHT
         # faint track showing the bar's full length
         arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, (255, 255, 255, 40))
@@ -262,6 +279,23 @@ class SharkGame(arcade.Window):
             # Orange while boosting and blue otherwise
             color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
             arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, color)
+
+        # draw the speed in m/s
+        self.speed_tracker.draw()
+
+    def draw_depth_gauge(self):
+        """An anchor in the top right of the screen with a number of meters stating the depth of the shark"""
+
+        # update the depth label
+        self.depth_label = arcade.Text(str(int(self.shark.get_depth())) + " m", DEPTH_GAUGE_LEFT + 4,
+                                       self.height - DEPTH_GAUGE_TOP - DEPTH_GAUGE_HEIGHT / 2,
+                                       HUD_TEXT, 12, bold=True, anchor_y="center")
+
+        # anchor behind the gauge so it's readable over the sky or water
+        panel_top = self.height - DEPTH_GAUGE_TOP
+        panel_bottom = panel_top - DEPTH_GAUGE_HEIGHT
+        arcade.draw_lrbt_rectangle_filled(DEPTH_GAUGE_LEFT, DEPTH_GAUGE_RIGHT, panel_bottom, panel_top, HUD_PANEL)
+        self.depth_label.draw()    # display the depth
 
     def draw_controls(self):
         """A strip along the bottom of the screen listing the controls"""
