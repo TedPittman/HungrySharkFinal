@@ -84,4 +84,3 @@ HUD_PANEL = (0, 20, 40, 150)      # see through backing behind HUD text (R, G, B
 HUD_TEXT = (220, 235, 245)        # light text color
 SPEED_COLOR = (90, 200, 255)      # speed bar while cruising
 BOOST_COLOR = (255, 170, 60)      # speed bar while boosting
-MAX_HEALTH_COLOR = (1, 255, 3)    # health bar at max

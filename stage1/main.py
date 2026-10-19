@@ -16,9 +16,10 @@ import arcade   # window, sprites, camera, input, text
 from arcade.shape_list import ShapeElementList, create_line, create_rectangle_filled_with_colors
 
 from constants import (BACKGROUND_COLOR, BOOST_COLOR, BOOST_SPEED, CAMERA_SMOOTHING, HUD_PANEL, HUD_TEXT, IMAGES,
-                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, SCREEN_TITLE, SCREEN_WIDTH,
-                       SKY_HORIZON, SKY_TOP, SPEED_COLOR, SURFACE_LINE, SURFACE_Y, TILE_SIZE, WORLD_HEIGHT,
-                       WORLD_WIDTH)
+                       MAX_HEALTH, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, 
+                       SCREEN_TITLE, SCREEN_WIDTH, SKY_HORIZON, SKY_TOP, SPEED_COLOR, SURFACE_LINE, SURFACE_Y, 
+                       TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH)
+
 from shark import Shark
 from fish import Fish
 
@@ -132,6 +133,14 @@ class SharkGame(arcade.Window):
         # Building text is slower
         top = self.height   # y of the top edge of the window
         self.speed_label = arcade.Text("SPEED", GAUGE_LEFT + 12, top - GAUGE_TOP - GAUGE_HEIGHT / 2,
+                                       HUD_TEXT, 12, bold=True, anchor_y="center")
+        self.boost_label = arcade.Text("BOOST", GAUGE_LEFT + 12, top - GAUGE_TOP - GAUGE_HEIGHT / 2,
+                                       HUD_TEXT, 12, bold=True, anchor_y="center")
+        self.health_label = arcade.Text("HEALTH", GAUGE_LEFT + 12, top - 2 * GAUGE_TOP - GAUGE_HEIGHT * 3 / 2,
+                                       HUD_TEXT, 12, bold=True, anchor_y="center")
+        self.score_label = arcade.Text(f"Score: {self.shark.score}", self.width - 100, self.height - 20,
+                                       HUD_TEXT, 12, bold=True, anchor_y="center")
+        self.highscore_label = arcade.Text(f"Highscore: {0}", self.width - 100, self.height - 40,
                                        HUD_TEXT, 12, bold=True, anchor_y="center")
         self.controls_text = arcade.Text(CONTROLS_TEXT, self.width / 2, CONTROLS_HEIGHT / 2,
                                          HUD_TEXT, 12, anchor_x="center", anchor_y="center")
@@ -262,7 +271,11 @@ class SharkGame(arcade.Window):
         # everything and doesn't move with the world
         self.gui_camera.use()
         self.draw_speed_gauge()
+        self.draw_health_gauge()
         self.draw_controls()
+
+        self.score_label.draw()
+        self.highscore_label.draw()
 
     def draw_speed_gauge(self):
         """A bar in the top-left corner that fills up as the shark speeds up"""
@@ -287,7 +300,38 @@ class SharkGame(arcade.Window):
             # Orange while boosting and blue otherwise
             color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
             arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, color)
+            
+    def draw_health_gauge(self):
+        """A bar in the top-left corner that visualizes how much health the shark has"""
+        top = self.height   # y of the top edge of the window
 
+        # see through panel behind the gauge so it's readable over the sky or water
+        # is placed underneath speed guage
+        panel_top = top - 2 * GAUGE_TOP - GAUGE_HEIGHT
+        panel_bottom = panel_top - GAUGE_HEIGHT
+        arcade.draw_lrbt_rectangle_filled(GAUGE_LEFT, GAUGE_RIGHT, panel_bottom, panel_top, HUD_PANEL)
+        self.health_label.draw()    # the word "HEALTH"
+
+        # bar centered vertically in the panel
+        bar_bottom = panel_bottom + (GAUGE_HEIGHT - BAR_HEIGHT) / 2
+        bar_top = bar_bottom + BAR_HEIGHT
+        # faint track showing the bar's full length
+        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, (255, 255, 255, 40))
+
+        # How full the bar is:
+        # 0 when dead (game ends), 1000 at max health speed
+        fraction = min(1.0, self.shark.health / MAX_HEALTH)
+        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, self.health_bar_color(fraction))
+
+    def health_bar_color(self, fraction):
+        if fraction > 0.5:
+            red = int(255 * (1 - fraction) * 2)
+            green = 255
+        else:
+            red = 255
+            green = int(255 * fraction * 2)
+        return (red, green, 0)
+        
     def draw_controls(self):
         """A strip along the bottom of the screen listing the controls"""
         # see through strip the full width of the window behind the text
