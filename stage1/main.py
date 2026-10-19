@@ -295,7 +295,6 @@ class SharkGame(arcade.Window):
         self.controls_text.draw()
 
     def show_hit_boxes_and_path_lines(self):
-        self.debugging = True
 
         self.shark.draw_hit_box(color=arcade.color.RED, line_thickness=1)
 

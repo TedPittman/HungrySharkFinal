@@ -43,7 +43,7 @@ class Fish(arcade.Sprite):
     def pick_path(self, FISH_PATH, cur_path):
         """Pick a random point in FISH_PATH for fish to go to"""
 
-        choices = [i for i in range(len(FISH_PATH)) if i != cur_path]  # different from last point
+        choices = [i for i in range(len(FISH_PATH)) if i != cur_path]  # pick point different from last point
         self.cur_path = random.choice(choices)
 
         self.path_x = self.origin_x + FISH_PATH[self.cur_path][0] # x coordinate of new path
@@ -55,6 +55,7 @@ class Fish(arcade.Sprite):
         self.target_angle = math.atan2(self.path_y - self.center_y, # calculate angle between fish and path coordinate
                                        self.path_x - self.center_x)
 
+        # same code as shark.py without boosting mechanic 
         if self.target_angle is not None:
             max_turn = FISH_TURN_RATE * delta_time
             needed = angle_difference(self.heading, self.target_angle)
@@ -63,7 +64,7 @@ class Fish(arcade.Sprite):
             self.heading = angle_difference(0.0, self.heading)
             target_speed = FISH_IDLE_SPEED
         else:
-            target_speed = 0
+            target_speed = 0 # if for some reason there is no desired path the fish wont move (this should never happen)  
 
         if self.speed < target_speed:
             # Speed up but stop exactly at the target instead of overshooting
