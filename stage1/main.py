@@ -274,6 +274,8 @@ class SharkGame(arcade.Window):
         self.draw_health_gauge()
         self.draw_controls()
 
+        self.shark.boost_timer.draw()
+
         self.score_label.draw()
         self.highscore_label.draw()
 

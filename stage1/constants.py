@@ -49,14 +49,20 @@ MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow dow
 MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full speed
 
 # boosting
-MAX_BOOST = 100
+MAX_BOOST = 5             # Max number of seconds player can boost for consecutively
 BOOST_SPEED = 560         # top speed while boosting
-BOOST_COOLDOWN = 300      # number of frames for cooldown
+COOLDOWN = 5              # Cooldown time before boost begins to recharge
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 
+# timers
+TIMER_POSITION_X = 270    # Horizontal position of center of boost timer
+TIMER_POSITION_Y = 650    # Vertical position of center of boost timer
+TIMER_RADIUS = 20         # Radius of boost timer
+
 # health and score
-MAX_HEALTH = 1000
-FISH_SCORE = 100
+MAX_HEALTH = 1000         # Shark's starting and max health
+KILL_FACTOR = 700         # Used to deplete health from the shark quicker when its moving faster
+FISH_SCORE = 100          # Score achieved by eating a fish
 
 # fish movement
 FISH_LENGTH = 50
