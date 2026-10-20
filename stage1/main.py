@@ -129,18 +129,6 @@ class SharkGame(arcade.Window):
         # second camera for the HUD never moves
         self.gui_camera = arcade.Camera2D()
 
-        # Text objects are built once and reused
-        # Building text is slower
-        top = self.height   # y of the top edge of the window
-        self.speed_label = arcade.Text("SPEED", GAUGE_LEFT + 12, top - GAUGE_TOP - GAUGE_HEIGHT / 2,
-                                       HUD_TEXT, 12, bold=True, anchor_y="center")
-        self.boost_label = arcade.Text("BOOST", GAUGE_LEFT + 12, top - GAUGE_TOP - GAUGE_HEIGHT / 2,
-                                       HUD_TEXT, 12, bold=True, anchor_y="center")
-        self.health_label = arcade.Text("HEALTH", GAUGE_LEFT + 12, top - 2 * GAUGE_TOP - GAUGE_HEIGHT * 3 / 2,
-                                       HUD_TEXT, 12, bold=True, anchor_y="center")
-        self.controls_text = arcade.Text(CONTROLS_TEXT, self.width / 2, CONTROLS_HEIGHT / 2,
-                                         HUD_TEXT, 12, anchor_x="center", anchor_y="center")
-
         # Input state kept up to date by event handlers
         self.keys = set()             # keys currently held down
         self.mouse_pos = None         # last cursor position in window pixels, or None before the mouse moves
@@ -266,76 +254,8 @@ class SharkGame(arcade.Window):
         # HUD drawn last with the fixed camera so it sits on top of
         # everything and doesn't move with the world
         self.gui_camera.use()
-        self.draw_speed_gauge()
-        self.draw_health_gauge()
-        self.draw_controls()
 
         self.shark.boost_timer.draw()
-
-        self.score_label.draw()
-        self.highscore_label.draw()
-
-    def draw_speed_gauge(self):
-        """A bar in the top-left corner that fills up as the shark speeds up"""
-        top = self.height   # y of the top edge of the window
-
-        # see through panel behind the gauge so it's readable over the sky or water
-        panel_top = top - GAUGE_TOP
-        panel_bottom = panel_top - GAUGE_HEIGHT
-        arcade.draw_lrbt_rectangle_filled(GAUGE_LEFT, GAUGE_RIGHT, panel_bottom, panel_top, HUD_PANEL)
-        self.speed_label.draw()    # the word "SPEED"
-
-        # bar centered vertically in the panel
-        bar_bottom = panel_bottom + (GAUGE_HEIGHT - BAR_HEIGHT) / 2
-        bar_top = bar_bottom + BAR_HEIGHT
-        # faint track showing the bar's full length
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, (255, 255, 255, 40))
-
-        # How full the bar is:
-        # 0 when still, 1 at top boost speed
-        fraction = min(1.0, self.shark.speed / BOOST_SPEED)
-        if fraction > 0:   # zero width rectangle has nothing to be drawn
-            # Orange while boosting and blue otherwise
-            color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
-            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, color)
-            
-    def draw_health_gauge(self):
-        """A bar in the top-left corner that visualizes how much health the shark has"""
-        top = self.height   # y of the top edge of the window
-
-        # see through panel behind the gauge so it's readable over the sky or water
-        # is placed underneath speed guage
-        panel_top = top - 2 * GAUGE_TOP - GAUGE_HEIGHT
-        panel_bottom = panel_top - GAUGE_HEIGHT
-        arcade.draw_lrbt_rectangle_filled(GAUGE_LEFT, GAUGE_RIGHT, panel_bottom, panel_top, HUD_PANEL)
-        self.health_label.draw()    # the word "HEALTH"
-
-        # bar centered vertically in the panel
-        bar_bottom = panel_bottom + (GAUGE_HEIGHT - BAR_HEIGHT) / 2
-        bar_top = bar_bottom + BAR_HEIGHT
-        # faint track showing the bar's full length
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, (255, 255, 255, 40))
-
-        # How full the bar is:
-        # 0 when dead (game ends), 1000 at max health speed
-        fraction = min(1.0, self.shark.health / MAX_HEALTH)
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, self.health_bar_color(fraction))
-
-    def health_bar_color(self, fraction):
-        if fraction > 0.5:
-            red = int(255 * (1 - fraction) * 2)
-            green = 255
-        else:
-            red = 255
-            green = int(255 * fraction * 2)
-        return (red, green, 0)
-    
-        
-    def draw_controls(self):
-        """A strip along the bottom of the screen listing the controls"""
-        # see through strip the full width of the window behind the text
-        arcade.draw_lrbt_rectangle_filled(0, self.width, 0, CONTROLS_HEIGHT, HUD_PANEL)
-        self.controls_text.draw()
 
     def show_hit_boxes_and_path_lines(self):
 
