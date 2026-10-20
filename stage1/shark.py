@@ -5,10 +5,10 @@ player's shark including movement, turning, and staying inside the world
 import math
 import arcade
 from game_timer import Timer
-from constants import (BOOST_SPEED, BOOST_TURN_FACTOR, COOLDOWN, SHARK_DECELERATION, 
-                       FISH_SCORE, FLOOR_Y, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, 
-                       SHARK_IDLE_SPEED, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, 
-                       SURFACE_Y, SHARK_TURN_RATE, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WORLD_WIDTH)
+from constants import (BOOST_SPEED, BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, IMAGES, KILL_FACTOR, MAX_BOOST,
+                       MAX_HEALTH, PIXELS_PER_METER, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
+                       SHARK_IDLE_SPEED, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TURN_RATE, SURFACE_Y,
+                       TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WORLD_WIDTH)
 
 
 def angle_difference(a, b):
@@ -211,3 +211,10 @@ class Shark(arcade.Sprite):
         # heading is radians counter-clockwise
         # so flip the sign
         self.angle = -math.degrees(self.heading)
+
+    def get_depth(self):
+        """How far below the water surface the shark is, in meters"""
+        half = SHARK_LENGTH / 2
+        reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
+        return (SURFACE_Y - self.center_y - reach) / PIXELS_PER_METER
+        # subtracting reach so depth is measured from top of shark

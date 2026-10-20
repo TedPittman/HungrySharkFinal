@@ -15,13 +15,13 @@ import math
 import arcade   # window, sprites, camera, input, text
 from arcade.shape_list import ShapeElementList, create_line, create_rectangle_filled_with_colors
 
-from constants import (BACKGROUND_COLOR, BOOST_COLOR, BOOST_SPEED, CAMERA_SMOOTHING, HUD_PANEL, HUD_TEXT, IMAGES,
-                       MAX_HEALTH, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, 
-                       SCREEN_TITLE, SCREEN_WIDTH, SKY_HORIZON, SKY_TOP, SPEED_COLOR, SURFACE_LINE, SURFACE_Y, 
+from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS,
+                       SCREEN_HEIGHT, SCREEN_TITLE, SCREEN_WIDTH, SKY_HORIZON, SKY_TOP, SURFACE_LINE, SURFACE_Y,
                        TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH)
 
 from shark import Shark
 from fish import Fish
+from hud import Hud
 
 # Keys that steer in each direction
 # WASD and the arrow keys both work for each direction
@@ -33,21 +33,6 @@ DOWN_KEYS = {arcade.key.S, arcade.key.DOWN}
 BOOST_KEYS = {arcade.key.SPACE, arcade.key.LSHIFT, arcade.key.RSHIFT}
 # steering key, pressing any of them take back control from the mouse
 STEER_KEYS = LEFT_KEYS | RIGHT_KEYS | UP_KEYS | DOWN_KEYS
-
-# help text along bottom of the screen
-CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost"
-
-# Layout of the speed gauge in top left corner, in window pixels
-# from the left edge and down from the top edge
-GAUGE_LEFT = 12            # left edge of the gauge's backing panel
-GAUGE_RIGHT = 252          # right edge of the backing panel
-GAUGE_TOP = 12             # gap between the top of the window and the panel
-GAUGE_HEIGHT = 44          # height of the panel
-BAR_LEFT = 86              # where the bar starts
-BAR_WIDTH = 150            # length of the bar when full
-BAR_HEIGHT = 14            # thickness of the bar
-CONTROLS_HEIGHT = 40       # height of the strip behind the controls text
-
 
 def build_sea_floor():
     """Lay rows of sand tiles along the bottom of the world using the two sand textures"""
@@ -112,6 +97,8 @@ class SharkGame(arcade.Window):
         # Arcade draws sprites through SpriteLists
         self.shark_list = arcade.SpriteList()
         self.shark_list.append(self.shark)
+
+        self.hud = Hud(self.shark)          # Create instance game HUD class
 
         self.fish_list = arcade.SpriteList()
 
@@ -254,8 +241,8 @@ class SharkGame(arcade.Window):
         # HUD drawn last with the fixed camera so it sits on top of
         # everything and doesn't move with the world
         self.gui_camera.use()
-
-        self.shark.boost_timer.draw()
+        self.hud.draw_hud()                 # health, speed and depth gauges plus the controls strip
+        self.shark.boost_timer.draw()       # boost tank ring next to the speed gauge
 
     def show_hit_boxes_and_path_lines(self):
 
