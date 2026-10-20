@@ -72,7 +72,7 @@ class BubbleField:
         if age_skip:
             self.bubbles[-1].age = BUBBLE_FADE_IN   # already fully faded in
 
-        def emit(self, x, y, count, area):
+    def emit(self, x, y, count, area):
         """Release count bubbles at x, y"""
         for _ in range(count):
             diameter = random.uniform(BUBBLE_MIN_SIZE, BUBBLE_MIN_SIZE * 1.8)
