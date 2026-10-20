@@ -1,2 +1,10 @@
 __pycache__/
 credentials.json
+
+# virtual environments
+.venv/
+
+# editor and OS files
+.vscode/
+.idea/
+.DS_Store
