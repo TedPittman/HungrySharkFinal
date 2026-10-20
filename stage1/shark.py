@@ -79,15 +79,19 @@ class Shark(arcade.Sprite):
             self.update_health(FISH_SCORE)    # feed the shark
 
     def update_health(self, change):
+        """Increases or decreases health of the shark by a given value"""
         self.health = min(self.health + change, MAX_HEALTH)
-        if self.health <= 0:
-            self.shark_dies()
+
+        # Shark dies if health goes below 0
+        if self.health <= 0:        
+            # For now, closing the window is fine but in the future
+            # will add a scoreboard popup after the game
+            arcade.close_window()       
             
     def add_score(self, amount):
+        """Add score to the player's total"""
         self.score += amount
-
-    def shark_dies(self):
-        arcade.close_window()
+        
 
     def update(self, delta_time=1 / 60, *args, **kwargs):
         """Move the shark one frame, delta_time is seconds since last frame"""

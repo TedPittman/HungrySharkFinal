@@ -138,10 +138,6 @@ class SharkGame(arcade.Window):
                                        HUD_TEXT, 12, bold=True, anchor_y="center")
         self.health_label = arcade.Text("HEALTH", GAUGE_LEFT + 12, top - 2 * GAUGE_TOP - GAUGE_HEIGHT * 3 / 2,
                                        HUD_TEXT, 12, bold=True, anchor_y="center")
-        self.score_label = arcade.Text(f"Score: {self.shark.score}", self.width - 100, self.height - 20,
-                                       HUD_TEXT, 12, bold=True, anchor_y="center")
-        self.highscore_label = arcade.Text(f"Highscore: {0}", self.width - 100, self.height - 40,
-                                       HUD_TEXT, 12, bold=True, anchor_y="center")
         self.controls_text = arcade.Text(CONTROLS_TEXT, self.width / 2, CONTROLS_HEIGHT / 2,
                                          HUD_TEXT, 12, anchor_x="center", anchor_y="center")
 
