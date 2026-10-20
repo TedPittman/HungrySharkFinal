@@ -22,6 +22,7 @@ from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MOUSE_DEAD_ZO
 from shark import Shark
 from fish import Fish
 from hud import Hud
+from bubbles import BubbleField
 
 # Keys that steer in each direction
 # WASD and the arrow keys both work for each direction
@@ -124,6 +125,16 @@ class SharkGame(arcade.Window):
 
         self.debugging = True        # "debugging mode to show lines and hitboxes" 
 
+        # bubble inits
+        self.bubbles = BubbleField()
+        self.bubbles.fill(self.view_bounds())
+
+    def view_bounds(self):
+        """The part of the world the camera currently shows: (left, right, bottom, top)"""
+        camera_x, camera_y = self.camera.position
+        return (camera_x - self.width / 2, camera_x + self.width / 2,
+                camera_y - self.height / 2, camera_y + self.height / 2)
+
     # input
     # Arcade calls these methods automatically when the player uses keyboard or mouse
     # they only record the input and on_update() uses that recording to update per frame
@@ -194,6 +205,7 @@ class SharkGame(arcade.Window):
         for fish in self.fish_list:               # update every fish
             fish.update(delta_time)
         self.follow_shark(delta_time)             # move the camera after it
+        self.bubbles.update(delta_time, self.view_bounds())
 
         self.shark.eat(self.fish_list)      # constantly checks for collision between shark and fish_list
 
@@ -233,6 +245,7 @@ class SharkGame(arcade.Window):
         self.camera.use()
         self.sky.draw()            # sky above the surface
         self.sea_floor.draw()      # sand at the bottom
+        self.bubbles.draw()        # bubbles
         self.shark_list.draw()     # the shark in front of both
         self.fish_list.draw()      # test fish
 

@@ -122,3 +122,14 @@ HEALTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - HEALTH_GA
 # Controls info text and location 
 CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost"
 CONTROLS_HEIGHT = 40             # height of the strip behind the controls text
+
+# bubbles
+BUBBLE_SPAWN_RATE = 4     # new ambient bubbles per second
+BUBBLE_MAX = 150           # hard cap on how many exist at once
+BUBBLE_MIN_SIZE = 6        # smallest bubble diameter in pixels
+BUBBLE_MAX_SIZE = 24       # largest bubble diameter in pixels
+BUBBLE_MIN_RISE = 40       # rise speed of the smallest bubbles (pixels per second)
+BUBBLE_MAX_RISE = 120      # rise speed of the largest bubbles
+BUBBLE_SWAY = 10           # sideways sway distance in pixels
+BUBBLE_FADE_IN = 0.6       # seconds to fade in after spawning
+BUBBLE_OFF_KILL = 150      # how far off-screen a bubble can drift before it's removed
