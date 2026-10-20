@@ -26,7 +26,6 @@ class Bubble(arcade.Sprite):
 
         # Bigger bubbles rise faster
         size_fraction = (diameter - BUBBLE_MIN_SIZE) / (BUBBLE_MAX_SIZE - BUBBLE_MIN_SIZE)
-        size_fraction = min(1.0, max(0.0, size_fraction))
         self.rise_speed = BUBBLE_MIN_RISE + size_fraction * (BUBBLE_MAX_RISE - BUBBLE_MIN_RISE)
 
         self.base_x = x  # base x before sway
@@ -40,8 +39,9 @@ class Bubble(arcade.Sprite):
     def update(self, delta_time=1 / 60, *args, **kwargs):
         self.age += delta_time
         self.center_y += self.rise_speed * delta_time
+        # The bubbles will sway in a sin wave
         self.center_x = self.base_x + math.sin(self.age * self.sway_speed + self.phase) * self.sway
-        # fade in so bubbles don't pop into existence
+        # fade in so bubbles don't spawn too abruptly
         self.alpha = int(self.peak_alpha * min(1.0, self.age / BUBBLE_FADE_IN))
 
 
@@ -62,14 +62,12 @@ class BubbleField:
 
     def _spawn_in_view(self, view, age_skip=False):
         left, right, bottom, top = view
-        # only spawn in water
+        # bubbles should only spawn in water
         low = max(bottom, FLOOR_Y)
         high = min(top, SURFACE_Y)
         if low >= high:
             return
         diameter = random.uniform(BUBBLE_MIN_SIZE, BUBBLE_MAX_SIZE)
-        # small bubbles are more common than big ones
-        diameter = BUBBLE_MIN_SIZE + (diameter - BUBBLE_MIN_SIZE) * random.random()
         self._spawn(random.uniform(left, right), random.uniform(low, high), diameter)
         if age_skip:
             self.bubbles[-1].age = BUBBLE_FADE_IN   # already fully faded in
@@ -81,18 +79,18 @@ class BubbleField:
             self._spawn(x + random.uniform(-8, 8), y + random.uniform(-8, 8), diameter)
 
     def update(self, delta_time, view):
-        """view is the (left, right, bottom, top) of the camera in world coordinates"""
         left, right, bottom, top = view
 
-        # spawn ambient bubbles at a steady rate
+        # spawn bubbles at a steady rate
         self.spawn_timer += delta_time
         interval = 1 / BUBBLE_SPAWN_RATE
-        while self.spawn_timer >= interval:
-            self.spawn_timer -= interval
+        if self.spawn_timer >= interval:
+            self.spawn_timer = 0
             if len(self.bubbles) < BUBBLE_MAX:
                 self._spawn_in_view(view)
 
-        for bubble in list(self.bubbles):   # copy, since we remove while looping
+        # pop bubbles out of view
+        for bubble in list(self.bubbles):  # the list is copied because items are removed during the loop
             bubble.update(delta_time)
             radius = bubble.width / 2
             at_surface = bubble.center_y + radius >= SURFACE_Y
