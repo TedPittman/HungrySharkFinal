@@ -20,6 +20,7 @@ from constants import (BACKGROUND_COLOR, BOOST_COLOR, BOOST_SPEED, CAMERA_SMOOTH
                        SKY_HORIZON, SKY_TOP, SPEED_COLOR, SURFACE_LINE, SURFACE_Y, TILE_SIZE, WORLD_HEIGHT,
                        WORLD_WIDTH)
 from shark import Shark
+from bubbles import BubbleField
 
 # Keys that steer in each direction
 # WASD and the arrow keys both work for each direction
@@ -133,6 +134,16 @@ class SharkGame(arcade.Window):
         self.mouse_steering = False   # True when the mouse is in control
         self.mouse_boost = False      # True while the left mouse button is held
 
+        # bubble inits
+        self.bubbles = BubbleField()
+        self.bubbles.fill(self.view_bounds())
+
+    def view_bounds(self):
+        """The part of the world the camera currently shows: (left, right, bottom, top)"""
+        camera_x, camera_y = self.camera.position
+        return (camera_x - self.width / 2, camera_x + self.width / 2,
+                camera_y - self.height / 2, camera_y + self.height / 2)
+
     # input
     # Arcade calls these methods automatically when the player uses keyboard or mouse
     # they only record the input and on_update() uses that recording to update per frame
@@ -201,6 +212,7 @@ class SharkGame(arcade.Window):
         self.shark.steer(*self.read_steering())   # hand player's input to shark class
         self.shark.update(delta_time)             # let the shark turn and move
         self.follow_shark(delta_time)             # move the camera after it
+        self.bubbles.update(delta_time, self.view_bounds())
 
     def follow_shark(self, delta_time):
         """Glide the camera toward the shark, without showing past the world's edges"""
@@ -231,6 +243,7 @@ class SharkGame(arcade.Window):
         self.camera.use()
         self.sky.draw()            # sky above the surface
         self.sea_floor.draw()      # sand at the bottom
+        self.bubbles.draw()        # bubbles
         self.shark_list.draw()     # the shark in front of both
 
         # HUD drawn last with the fixed camera so it sits on top of
