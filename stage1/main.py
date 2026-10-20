@@ -16,10 +16,12 @@ import arcade   # window, sprites, camera, input, text
 from arcade.shape_list import ShapeElementList, create_line, create_rectangle_filled_with_colors
 
 from constants import (BACKGROUND_COLOR, BOOST_COLOR, BOOST_SPEED, CAMERA_SMOOTHING, HUD_PANEL, HUD_TEXT, IMAGES,
-                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, SCREEN_TITLE, SCREEN_WIDTH,
-                       SKY_HORIZON, SKY_TOP, SPEED_COLOR, SURFACE_LINE, SURFACE_Y, TILE_SIZE, WORLD_HEIGHT,
-                       WORLD_WIDTH)
+                       MAX_HEALTH, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, 
+                       SCREEN_TITLE, SCREEN_WIDTH, SKY_HORIZON, SKY_TOP, SPEED_COLOR, SURFACE_LINE, SURFACE_Y, 
+                       TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH)
+
 from shark import Shark
+from fish import Fish
 
 # Keys that steer in each direction
 # WASD and the arrow keys both work for each direction
@@ -92,7 +94,6 @@ def build_sky():
     sky.append(create_line(left, SURFACE_Y, right, SURFACE_Y, SURFACE_LINE, 4))
     return sky
 
-
 class SharkGame(arcade.Window):
     def __init__(self):
         # open the window
@@ -112,6 +113,15 @@ class SharkGame(arcade.Window):
         self.shark_list = arcade.SpriteList()
         self.shark_list.append(self.shark)
 
+        self.fish_list = arcade.SpriteList()
+
+        # spawn first test fish
+        self.fish1 = Fish(self.shark.center_x + 500, self.shark.center_y)
+        self.fish_list.append(self.fish1)
+        # another test fish
+        self.fish2 = Fish(self.shark.center_x - 500, self.shark.center_y)
+        self.fish_list.append(self.fish2)
+
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
         self.camera = arcade.Camera2D()
@@ -119,19 +129,13 @@ class SharkGame(arcade.Window):
         # second camera for the HUD never moves
         self.gui_camera = arcade.Camera2D()
 
-        # Text objects are built once and reused
-        # Building text is slower
-        top = self.height   # y of the top edge of the window
-        self.speed_label = arcade.Text("SPEED", GAUGE_LEFT + 12, top - GAUGE_TOP - GAUGE_HEIGHT / 2,
-                                       HUD_TEXT, 12, bold=True, anchor_y="center")
-        self.controls_text = arcade.Text(CONTROLS_TEXT, self.width / 2, CONTROLS_HEIGHT / 2,
-                                         HUD_TEXT, 12, anchor_x="center", anchor_y="center")
-
         # Input state kept up to date by event handlers
         self.keys = set()             # keys currently held down
         self.mouse_pos = None         # last cursor position in window pixels, or None before the mouse moves
         self.mouse_steering = False   # True when the mouse is in control
         self.mouse_boost = False      # True while the left mouse button is held
+
+        self.debugging = True        # "debugging mode to show lines and hitboxes" 
 
     # input
     # Arcade calls these methods automatically when the player uses keyboard or mouse
@@ -200,7 +204,18 @@ class SharkGame(arcade.Window):
 
         self.shark.steer(*self.read_steering())   # hand player's input to shark class
         self.shark.update(delta_time)             # let the shark turn and move
+        for fish in self.fish_list:               # update every fish
+            fish.update(delta_time)
         self.follow_shark(delta_time)             # move the camera after it
+
+        self.shark.eat(self.fish_list)      # constantly checks for collision between shark and fish_list
+
+        if self.debugging: # Displays lines of fish while in "debugging mode"
+            for fish in self.fish_list:
+                last_x, last_y = fish.trail[-1]
+                if math.hypot(fish.center_x - last_x, fish.center_y - last_y) > 5:
+                    fish.trail.append((fish.center_x, fish.center_y))
+
 
     def follow_shark(self, delta_time):
         """Glide the camera toward the shark, without showing past the world's edges"""
@@ -232,43 +247,26 @@ class SharkGame(arcade.Window):
         self.sky.draw()            # sky above the surface
         self.sea_floor.draw()      # sand at the bottom
         self.shark_list.draw()     # the shark in front of both
+        self.fish_list.draw()      # test fish
+
+        if self.debugging: self.show_hit_boxes_and_path_lines()
 
         # HUD drawn last with the fixed camera so it sits on top of
         # everything and doesn't move with the world
         self.gui_camera.use()
-        self.draw_speed_gauge()
-        self.draw_controls()
 
-    def draw_speed_gauge(self):
-        """A bar in the top-left corner that fills up as the shark speeds up"""
-        top = self.height   # y of the top edge of the window
+        self.shark.boost_timer.draw()
 
-        # see through panel behind the gauge so it's readable over the sky or water
-        panel_top = top - GAUGE_TOP
-        panel_bottom = panel_top - GAUGE_HEIGHT
-        arcade.draw_lrbt_rectangle_filled(GAUGE_LEFT, GAUGE_RIGHT, panel_bottom, panel_top, HUD_PANEL)
-        self.speed_label.draw()    # the word "SPEED"
+    def show_hit_boxes_and_path_lines(self):
 
-        # bar centered vertically in the panel
-        bar_bottom = panel_bottom + (GAUGE_HEIGHT - BAR_HEIGHT) / 2
-        bar_top = bar_bottom + BAR_HEIGHT
-        # faint track showing the bar's full length
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, (255, 255, 255, 40))
+        self.shark.draw_hit_box(color=arcade.color.RED, line_thickness=1)
 
-        # How full the bar is:
-        # 0 when still, 1 at top boost speed
-        fraction = min(1.0, self.shark.speed / BOOST_SPEED)
-        if fraction > 0:   # zero width rectangle has nothing to be drawn
-            # Orange while boosting and blue otherwise
-            color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
-            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, color)
+        for fish in self.fish_list:
+            fish.draw_hit_box(color=arcade.color.RED, line_thickness=1)
 
-    def draw_controls(self):
-        """A strip along the bottom of the screen listing the controls"""
-        # see through strip the full width of the window behind the text
-        arcade.draw_lrbt_rectangle_filled(0, self.width, 0, CONTROLS_HEIGHT, HUD_PANEL)
-        self.controls_text.draw()
-
+            # draw this fish's path so far
+            if len(fish.trail) > 1:
+                arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
 
 def main():
     SharkGame()    # create the window and everything in it

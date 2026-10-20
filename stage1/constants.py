@@ -34,17 +34,46 @@ SHARK_IMAGE = "great_white_shark.webp"
 # which way shark in picture is facing
 SHARK_IMAGE_FACES_LEFT = True
 
+# fish picture
+FISH_1_IMAGE = "fish_1.webp"
+FISH_1_IMAGE_FACES_LEFT = True
+
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
-IDLE_SPEED = 45           # gentle drift when there's no input (never fully stops)
-CRUISE_SPEED = 280        # normal top speed in pixels per second
-BOOST_SPEED = 560         # top speed while boosting
-ACCELERATION = 650        # how quickly speed rises in pixels per second
-DECELERATION = 420        # how quickly speed falls in pixels per second
-TURN_RATE = 3.6           # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
-BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
+SHARK_IDLE_SPEED = 45     # gentle drift when there's no input (never fully stops)
+SHARK_CRUISE_SPEED = 280  # normal top speed in pixels per second
+SHARK_ACCELERATION = 650  # how quickly speed rises in pixels per second
+SHARK_DECELERATION = 420  # how quickly speed falls in pixels per second
+SHARK_TURN_RATE = 3.6     # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
 MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full speed
+
+# boosting
+MAX_BOOST = 5             # Max number of seconds player can boost for consecutively
+BOOST_SPEED = 560         # top speed while boosting
+COOLDOWN = 5              # Cooldown time before boost begins to recharge
+BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
+
+# timers
+TIMER_POSITION_X = 270    # Horizontal position of center of boost timer
+TIMER_POSITION_Y = 650    # Vertical position of center of boost timer
+TIMER_RADIUS = 20         # Radius of boost timer
+
+# health and score
+MAX_HEALTH = 1000         # Shark's starting and max health
+KILL_FACTOR = 700         # Used to deplete health from the shark quicker when its moving faster
+FISH_SCORE = 100          # Score achieved by eating a fish
+
+# fish movement
+FISH_LENGTH = 50
+FISH_IDLE_SPEED = 50
+FISH_TURN_RATE= 8.0
+FISH_ACCELERATION = 200
+FISH_DECELERATION = 100
+
+# fish pathing
+FISH_PATH = [(-150, 50), (150, 50),
+             (-150, -50), (150, -50)]
 
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark
