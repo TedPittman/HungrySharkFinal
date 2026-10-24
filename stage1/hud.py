@@ -26,6 +26,8 @@ class Hud:
         self.draw_depth_gauge()
         self.draw_score_tracker()
         self.draw_controls()
+        self.shark.boost_timer.draw()
+
 
     def draw_score_tracker(self):
         # Update the score tracker

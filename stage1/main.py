@@ -254,8 +254,7 @@ class SharkGame(arcade.Window):
         # HUD drawn last with the fixed camera so it sits on top of
         # everything and doesn't move with the world
         self.gui_camera.use()
-        self.hud.draw_hud()                 # health, speed and depth gauges plus the controls strip
-        self.shark.boost_timer.draw()       # boost tank ring next to the speed gauge
+        self.hud.draw_hud()         # health, speed, boost and depth gauges plus the controls strip
 
     def show_hit_boxes_and_path_lines(self):
 
