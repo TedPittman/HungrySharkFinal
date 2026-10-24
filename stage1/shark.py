@@ -49,13 +49,13 @@ class Shark(arcade.Sprite):
         self.speed = 0.0                    # current speed in pixels per second
         self.boosting = False               # True while actually boosting (speed gauge turns orange)
         self.was_boosting = False           # True when the user was boosting in the previous frame
-        self.boost_timer = Timer(MAX_BOOST, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS)
-        
-        self.cooldown_timer = Timer(COOLDOWN, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS)
-        self.cooldown_timer.remaining = 0
 
-        self.health = MAX_HEALTH
-        self.score = 0
+        # Timers to track boost and cooldown
+        self.boost_timer = Timer(MAX_BOOST, MAX_BOOST, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS)
+        self.cooldown_timer = Timer(COOLDOWN)
+
+        self.health = MAX_HEALTH            # Initialize health
+        self.score = 0                      # Initialize score
 
         # What the player is asking for this frame
         # steer() fills these in and update() uses them each frame
