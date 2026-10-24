@@ -1,11 +1,13 @@
 import math
 import arcade
 
+from constants import TIMER_THICKNESS, BOOST_COLOR
+
 class Timer:
     """Timer that tracks boost and cooldown"""
-    def __init__(self, duration, x, y, radius):
+    def __init__(self, duration=0, remaining=0, x=0, y=0, radius=0):
         self.duration = duration        # Max duration
-        self.remaining = duration       # Remaning time
+        self.remaining = remaining      # Remaning time
         self.x = x                      # Horiziontal position
         self.y = y                      # Vertical position
         self.radius = radius            # Radius
@@ -45,24 +47,26 @@ class Timer:
         """Draws a circluar outline to act as a baground for the timer
            and an arc outline that shows the player how much boost they 
            have left in their tank"""
-        border = 5
-
+        
+        # Unsure about this
+        """ 
         # Background circle
         arcade.draw_circle_outline(
             self.x, self.y, self.radius,
-            arcade.color.DARK_GRAY, border_width=border
-        )
+            arcade.color.DARK_GRAY, border_width=TIMER_THICKNESS - 1
+        )"""
 
         # Remaining timer arc
         if self.remaining > 0:
-            start_angle = 90
+            start_angle = 90  
             end_angle = start_angle - math.degrees(self.angle)
 
             arcade.draw_arc_outline(
-                self.x, self.y,
+                self.x, self.y,                 # Position
                 # Arcs are drawn using width and height, not radius
-                self.radius * 2 - border, self.radius * 2 - border,
-                arcade.color.CYAN,
-                end_angle, start_angle,
-                border_width=border
+                # Visually adjust size by subtracting the thickness of the border
+                self.radius * 2 - TIMER_THICKNESS, self.radius * 2 - TIMER_THICKNESS,
+                BOOST_COLOR,                    # Color
+                end_angle, start_angle,         # Size of arc
+                border_width=TIMER_THICKNESS    # Thickness
             )
