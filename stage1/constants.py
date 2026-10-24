@@ -58,9 +58,13 @@ COOLDOWN = 5              # Cooldown time before boost begins to recharge
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 
 # timers
-TIMER_POSITION_X = 270    # Horizontal position of center of boost timer
-TIMER_POSITION_Y = 650    # Vertical position of center of boost timer
-TIMER_RADIUS = 20         # Radius of boost timer
+TIMER_POSITION_X = 285                      # Horizontal position of center of boost timer
+TIMER_POSITION_Y = SCREEN_HEIGHT - 46       # Vertical position of center of boost timer
+TIMER_RADIUS = 20                           # Radius of boost timer
+TIMER_THICKNESS = 8                         # Thickness of circle outline border
+
+SCORE_POSITION_X = SCREEN_WIDTH - 100
+SCORE_POSITION_Y = SCREEN_HEIGHT - 20
 
 # health and score
 MAX_HEALTH = 1000         # Shark's starting and max health
