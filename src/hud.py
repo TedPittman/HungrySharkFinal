@@ -34,6 +34,8 @@ class Hud:
                                          TEXT_COLOR, 12, bold=True, anchor_x="center", anchor_y="center")
         self.depth_label = arcade.Text("", PANEL_LEFT + 30, SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + PANEL_HEIGHT / 2 + 1,
                                        TEXT_COLOR, 12, bold=True, anchor_y="center")
+        self.score_tracker = arcade.Text("", SCORE_POSITION_X, SCORE_POSITION_Y,
+                                         TEXT_COLOR, 12, bold=True, anchor_y="center")
 
     def draw_hud(self):
         """Draw all elements of the hud"""
@@ -44,14 +46,13 @@ class Hud:
         self.draw_controls()
         self.shark.boost_timer.draw()
 
-
     def draw_score_tracker(self):
-        # Update the score tracker
-        self.score_tracker = arcade.Text(f"Score: {self.shark.score}", SCORE_POSITION_X, SCORE_POSITION_Y,
-                                       TEXT_COLOR, 12, bold=True, anchor_y="center")      
-        
+        """shark's score in the top right corner"""
+        # Update the score tracker to reflect the shark's current score
+        self.score_tracker.text = f"Score: {self.shark.score}"
+
         # Draw score tracker
-        self.score_tracker.draw()  
+        self.score_tracker.draw()
 
     def draw_speed_gauge(self):
         """A bar in the top-left corner that fills up as the shark speeds up"""

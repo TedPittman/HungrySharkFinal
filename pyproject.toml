@@ -13,6 +13,6 @@ dependencies = [
 ]
 
 [tool.uv]
-# The game runs as a script (stage1/main.py) rather than being installed as a
+# The game runs as a script rather than being installed as a
 # package, so uv only needs to install the dependencies above.
 package = false

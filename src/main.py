@@ -3,7 +3,7 @@ Hungry Shark
 
 shark swimming above the sea floor
 
-Run with:  uv run stage1/main.py (from the repo folder) or python main.py (from the stage1 folder)
+Run with uv run src/main.py or python src/main.py
 
 Controls
     Mouse                 the shark swims toward the cursor

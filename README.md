@@ -4,17 +4,17 @@ A Hungry Shark style game written with Python Arcade
 
   images/          PNG / WebP pictures used by the game
   maps/            the ocean map made in the Tiled map editor
-  stage1/          a shark swimming above the sea floor
+  src/             the game's code (run main.py)
 
 ## Running
 
 uv sync
-uv run stage1/main.py
+uv run src/main.py
 
 or
 
 pip install -r requirements.txt
-cd stage1 && python main.py
+cd src && python main.py
 
 ## Editing the map
 
