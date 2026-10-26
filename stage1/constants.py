@@ -9,6 +9,15 @@ import arcade
 # Folder that holds the PNG images
 IMAGES = Path(__file__).resolve().parent.parent / "images"
 
+# map made in Tiled: open this file in Tiled to edit caves, rocks, props and vents
+MAP_FILE = Path(__file__).resolve().parent.parent / "maps" / "ocean.tmj"
+
+# rock from the map
+ROCK_COLOR_DEEP = (34, 40, 52)        # rock color near the sea floor
+ROCK_COLOR_SHALLOW = (92, 100, 116)   # rock color near the surface
+ROCK_EDGE_COLOR = (128, 136, 150)     # outline around every rock
+VENT_GLOW_COLOR = (255, 120, 40, 170) # orange glow of volcanic vents (R, G, B, alpha: 0 = invisible, 255 = solid)
+
 # window
 
 SCREEN_WIDTH = 1280                                 # window width, in pixels
@@ -64,7 +73,7 @@ TIMER_RADIUS = 20         # Radius of boost timer
 
 # health and score
 MAX_HEALTH = 1000         # Shark's starting and max health
-KILL_FACTOR = 700         # Used to deplete health from the shark quicker when its moving faster
+KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR (cruising at 280 px/s costs about 24/s)
 FISH_SCORE = 100          # Score achieved by eating a fish
 
 # fish movement
@@ -120,7 +129,7 @@ SPEED_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - SPEED_GAUG
 HEALTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - HEALTH_GAUGE_BOTTOM + 4, 20, 20)
 
 # Controls info text and location 
-CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost"
+CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost      Esc: quit"
 CONTROLS_HEIGHT = 40             # height of the strip behind the controls text
 
 # bubbles

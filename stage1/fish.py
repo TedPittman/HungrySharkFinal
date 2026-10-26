@@ -130,7 +130,12 @@ class Fish(arcade.Sprite):
 
         # Index 0 is the right facing picture and index 1 is left facing
         # False and True work as 0 and 1 here
-        self.texture = self.facing_textures[self.facing_left]
+        texture = self.facing_textures[self.facing_left]
+        if texture is not self.texture:
+            self.texture = texture
+            # arcade keeps the hit box from a sprite's first picture, so after
+            # flipping the picture the hit box must be flipped to match it
+            self.sync_hit_box_to_texture()
 
         # Rotate the sprite to match the heading
         # Arcade measures angles in degrees clockwise while

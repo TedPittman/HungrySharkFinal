@@ -23,10 +23,12 @@ def angle_difference(a, b):
 
 
 class Shark(arcade.Sprite):
-    """A sprite that steers toward a direction instead of moving instantly"""
+    # A sprite that steers toward a direction instead of moving instantly
     def __init__(self, x, y):
         # Load the shark picture chosen in constants.py
-        picture = arcade.load_texture(IMAGES / SHARK_IMAGE)
+        # algo_detailed traces a hit box that hugs the shark's outline (nose, fins, tail)
+        # instead of arcade's default loose 8-sided box, so collisions match what you see
+        picture = arcade.load_texture(IMAGES / SHARK_IMAGE, hit_box_algorithm=arcade.hitbox.algo_detailed)
         # movement code below treats a heading of 0 as "facing right" so
         # the picture has to face right too
         # If it faces left just mirror it left to right
@@ -46,11 +48,15 @@ class Shark(arcade.Sprite):
         self.heading = 0.0          # direction the shark points in radians: 0 = right, pi/2 = up
         self.facing_left = False    # picture direction
 
+        # position, heading and picture direction at the start of the latest update,
+        # so the level can undo a move or turn that went into rock
+        self.previous = (x, y, self.heading, self.facing_left)
+
         self.speed = 0.0                    # current speed in pixels per second
         self.boosting = False               # True while actually boosting (speed gauge turns orange)
         self.was_boosting = False           # True when the user was boosting in the previous frame
         self.boost_timer = Timer(MAX_BOOST, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS)
-        
+
         self.cooldown_timer = Timer(COOLDOWN, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS)
         self.cooldown_timer.remaining = 0
 
@@ -87,14 +93,17 @@ class Shark(arcade.Sprite):
             # For now, closing the window is fine but in the future
             # will add a scoreboard popup after the game
             arcade.close_window()       
-            
+
     def add_score(self, amount):
         """Add score to the player's total"""
         self.score += amount
-        
 
     def update(self, delta_time=1 / 60, *args, **kwargs):
         """Move the shark one frame, delta_time is seconds since last frame"""
+        # Remember where the shark was before this frame's move and turn.
+        # Needed every frame: the level uses it to stop the shark at the edge of rock
+        # (without it, hitting rock would snap the shark back to wherever this was last set)
+        self.previous = (self.center_x, self.center_y, self.heading, self.facing_left)
 
         # 1. Determine if player is boosting and manage the boost tank
         self.boosting = (
@@ -123,7 +132,7 @@ class Shark(arcade.Sprite):
         # Note that player was boosting on this frame so that
         # it is known on the next frame
         self.was_boosting = self.boosting           
-        
+
         # 2. turn toward direction the player is steering
         if self.target_angle is not None and self.throttle > 0:
             # most the shark may turn this frame (less while boosting)
@@ -151,7 +160,8 @@ class Shark(arcade.Sprite):
             self.speed = max(target_speed, self.speed - SHARK_DECELERATION * delta_time)
 
         # 4. update the sharks health, depending on how fast it is moving
-        self.update_health(-self.speed / KILL_FACTOR)
+        # scaled by delta_time so health drains at the same rate at any frame rate
+        self.update_health(-self.speed / KILL_FACTOR * delta_time)
 
         # 5. move along the heading
         # cos/sin split the speed into horizontal and vertical parts
@@ -163,7 +173,7 @@ class Shark(arcade.Sprite):
         self._keep_in_bounds()
 
         # 7. point the picture the way the shark is heading
-        self._face_heading()
+        self.face_heading()
 
     def _keep_in_bounds(self):
         """Push the shark back inside the world if it swam past an edge"""
@@ -189,8 +199,9 @@ class Shark(arcade.Sprite):
         if lowest_point < FLOOR_Y:
             self.center_y += FLOOR_Y - lowest_point
 
-    def _face_heading(self):
-        """Pick the right picture and rotate it to match the heading"""
+    def face_heading(self):
+        """Pick the right picture and rotate it to match the heading
+        (public because the level calls it after undoing a turn into rock)"""
         # cos(heading) is positive when moving right and negative when moving left
         horizontal = math.cos(self.heading)
 
@@ -204,7 +215,12 @@ class Shark(arcade.Sprite):
 
         # Index 0 is the right facing picture and index 1 is left facing
         # False and True work as 0 and 1 here
-        self.texture = self.facing_textures[self.facing_left]
+        texture = self.facing_textures[self.facing_left]
+        if texture is not self.texture:
+            self.texture = texture
+            # arcade keeps the hit box from a sprite's first picture, so after
+            # flipping the picture the hit box must be flipped to match it
+            self.sync_hit_box_to_texture()
 
         # Rotate the sprite to match the heading
         # Arcade measures angles in degrees clockwise while
