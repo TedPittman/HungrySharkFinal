@@ -6,19 +6,35 @@ from constants import (BAR_COLOR, BAR_HEIGHT, BAR_LEFT, BAR_WIDTH, BOOST_COLOR, 
                        SCORE_POSITION_Y, SCREEN_HEIGHT, SCREEN_WIDTH, SMALL_PANEL_WIDTH, SPEED_COLOR, SPEED_GAUGE_BOTTOM, SPEED_ICON,
                        SPEED_ICON_IMAGE_BOUNDS, TEXT_COLOR)
 
+
 class Hud:
     def __init__(self, shark):
         self.shark = shark
-        
+
         """ NOT READY YET
         self.highscore_label = arcade.Text(f"Highscore: {0}", SCREEN_WIDTH - 100, SCREEN_HEIGHT - 40,
                                        TEXT_COLOR, 12, bold=True, anchor_y="center")
         """
-        
+
         # Controls text drawn at bottom of screen
         self.controls_text = arcade.Text(CONTROLS_TEXT, SCREEN_WIDTH / 2, CONTROLS_HEIGHT / 2,
                                          TEXT_COLOR, 12, anchor_x="center", anchor_y="center")
-    
+
+        # Icons are loaded once here
+        # loading an image means reading the image file
+        # which takes too much time to do per frame
+        self.speed_icon = arcade.load_texture(IMAGES / SPEED_ICON)
+        self.depth_icon = arcade.load_texture(IMAGES / DEPTH_ICON)
+        self.health_icon = arcade.load_texture(IMAGES / HEALTH_ICON)
+
+        # Text objects are also built once
+        # each frame only the text changes
+        speed_panel_top = SCREEN_HEIGHT - SPEED_GAUGE_BOTTOM + PANEL_HEIGHT
+        self.speed_tracker = arcade.Text("", BAR_LEFT + BAR_WIDTH / 2, speed_panel_top - PANEL_HEIGHT / 2 + 1,
+                                         TEXT_COLOR, 12, bold=True, anchor_x="center", anchor_y="center")
+        self.depth_label = arcade.Text("", PANEL_LEFT + 30, SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + PANEL_HEIGHT / 2 + 1,
+                                       TEXT_COLOR, 12, bold=True, anchor_y="center")
+
     def draw_hud(self):
         """Draw all elements of the hud"""
         self.draw_speed_gauge()
@@ -44,7 +60,7 @@ class Hud:
         panel_right = PANEL_LEFT + PANEL_WIDTH
         panel_bottom = SCREEN_HEIGHT - SPEED_GAUGE_BOTTOM
         panel_top = panel_bottom + PANEL_HEIGHT
-        
+
         # Draw backing panel
         arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top, PANEL_COLOR)
 
@@ -63,18 +79,15 @@ class Hud:
             color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
             arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, color)
 
-        # Speed tracker is a text representatino of the sharks speed
+        # Speed tracker is a text representation of the shark's speed
         # Update the speed tracker to reflect the shark's current speed
-        self.speed_tracker = arcade.Text(str(int(self.shark.speed/PIXELS_PER_METER)) + " m/s", 
-                                         BAR_LEFT + BAR_WIDTH / 2, panel_top - PANEL_HEIGHT / 2 + 1, 
-                                         TEXT_COLOR, 12, bold=True, anchor_x="center", anchor_y="center")
+        self.speed_tracker.text = str(int(self.shark.speed / PIXELS_PER_METER)) + " m/s"
 
         # draw the speed in m/s
         self.speed_tracker.draw()
 
-        # Load and draw the Speed icon
-        icon = arcade.load_texture(IMAGES / SPEED_ICON)
-        arcade.draw_texture_rect(icon, SPEED_ICON_IMAGE_BOUNDS)
+        # Draw the Speed icon
+        arcade.draw_texture_rect(self.speed_icon, SPEED_ICON_IMAGE_BOUNDS)
 
     def draw_depth_gauge(self):
         """Displays the shark's depth in meters"""
@@ -83,22 +96,18 @@ class Hud:
         panel_right = PANEL_LEFT + SMALL_PANEL_WIDTH
         panel_bottom = SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM
         panel_top = panel_bottom + PANEL_HEIGHT
-        
+
         # Draw backing panel
         arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top, PANEL_COLOR)
 
         # Update the depth label
-        self.depth_label = arcade.Text(str(int(self.shark.get_depth())) + " m", PANEL_LEFT + 30,
-                                       SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + PANEL_HEIGHT / 2 + 1,
-                                       TEXT_COLOR, 12, bold=True, anchor_y="center")
-        
-        # Display the depth
-        self.depth_label.draw()  
+        self.depth_label.text = str(int(self.shark.get_depth())) + " m"
 
-        # Load and draw the Depth icon
-        icon = arcade.load_texture(IMAGES / DEPTH_ICON)
-        arcade.draw_texture_rect(icon, DEPTH_ICON_IMAGE_BOUNDS)  
-        
+        # Display the depth
+        self.depth_label.draw()
+
+        # Draw the Depth icon
+        arcade.draw_texture_rect(self.depth_icon, DEPTH_ICON_IMAGE_BOUNDS)
 
     def draw_health_gauge(self):
         """A bar in the top-left corner that visualizes how much health the shark has"""
@@ -107,7 +116,7 @@ class Hud:
         panel_right = PANEL_LEFT + PANEL_WIDTH
         panel_bottom = SCREEN_HEIGHT - HEALTH_GAUGE_BOTTOM
         panel_top = panel_bottom + PANEL_HEIGHT
-        
+
         # Draw backing panel
         arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top, PANEL_COLOR)
 
@@ -119,13 +128,16 @@ class Hud:
         arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, BAR_COLOR)
 
         # How full the bar is:
-        # 0 when dead (game ends), 1000 at max health
-        fraction = min(1.0, self.shark.health / MAX_HEALTH)
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, self.health_bar_color(fraction))
+        # 0 when dead (game ends), 1 at max health
+        # Kept between 0 and 1: health can dip below 0 on the frame the shark dies,
+        # and a rectangle with negative width would crash
+        fraction = max(0.0, min(1.0, self.shark.health / MAX_HEALTH))
+        if fraction > 0:
+            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top,
+                                              self.health_bar_color(fraction))
 
-        # Load and draw the Health icon
-        icon = arcade.load_texture(IMAGES / HEALTH_ICON)
-        arcade.draw_texture_rect(icon, HEALTH_ICON_IMAGE_BOUNDS)
+        # Draw the Health icon
+        arcade.draw_texture_rect(self.health_icon, HEALTH_ICON_IMAGE_BOUNDS)
 
     def health_bar_color(self, fraction):
         """Using the fraction of sharks health, changes the health bar color"""
@@ -136,7 +148,7 @@ class Hud:
             red = 255           # Full red, remove green
             green = int(255 * fraction * 2)
         return (red, green, 0)
-        
+
     def draw_controls(self):
         """A strip along the bottom of the screen listing the controls"""
         arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, CONTROLS_HEIGHT, PANEL_COLOR)

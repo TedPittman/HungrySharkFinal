@@ -3,12 +3,13 @@ Hungry Shark
 
 shark swimming above the sea floor
 
-Run with:  python main.py or uv run main.py
+Run with:  uv run stage1/main.py (from the repo folder) or python main.py (from the stage1 folder)
 
 Controls
     Mouse                 the shark swims toward the cursor
     WASD / arrow keys     steer with the keyboard instead
     Left click / Space    boost
+    Esc                   quit
 """
 
 import math
@@ -23,6 +24,7 @@ from shark import Shark
 from fish import Fish
 from hud import Hud
 from bubbles import BubbleField
+from level import Level
 
 # Keys that steer in each direction
 # WASD and the arrow keys both work for each direction
@@ -34,6 +36,7 @@ DOWN_KEYS = {arcade.key.S, arcade.key.DOWN}
 BOOST_KEYS = {arcade.key.SPACE, arcade.key.LSHIFT, arcade.key.RSHIFT}
 # steering key, pressing any of them take back control from the mouse
 STEER_KEYS = LEFT_KEYS | RIGHT_KEYS | UP_KEYS | DOWN_KEYS
+
 
 def build_sea_floor():
     """Lay rows of sand tiles along the bottom of the world using the two sand textures"""
@@ -80,6 +83,7 @@ def build_sky():
     sky.append(create_line(left, SURFACE_Y, right, SURFACE_Y, SURFACE_LINE, 4))
     return sky
 
+
 class SharkGame(arcade.Window):
     def __init__(self):
         # open the window
@@ -93,8 +97,11 @@ class SharkGame(arcade.Window):
         self.sky = build_sky()
         self.sea_floor = build_sea_floor()
 
-        # start the shark in the middle of the water
-        self.shark = Shark(WORLD_WIDTH / 2, SURFACE_Y / 2)
+        # caves, rocks, props and vents from the Tiled map (maps/ocean.tmj)
+        self.level = Level()
+
+        # start the shark where the map defines it, or center if not
+        self.shark = Shark(*self.level.spawn_point("shark_start", (WORLD_WIDTH / 2, SURFACE_Y / 2)))
         # Arcade draws sprites through SpriteLists
         self.shark_list = arcade.SpriteList()
         self.shark_list.append(self.shark)
@@ -140,6 +147,9 @@ class SharkGame(arcade.Window):
     # they only record the input and on_update() uses that recording to update per frame
 
     def on_key_press(self, key, modifiers):
+        if key == arcade.key.ESCAPE:
+            self.close()                   # Esc quits the game
+            return
         self.keys.add(key)                 # remember the key is held
         if key in STEER_KEYS:
             self.mouse_steering = False    # a steering key takes control away from the mouse
@@ -202,6 +212,9 @@ class SharkGame(arcade.Window):
 
         self.shark.steer(*self.read_steering())   # hand player's input to shark class
         self.shark.update(delta_time)             # let the shark turn and move
+        # vents push the shark, then undo any part of the move or turn that went into rock
+        self.level.update(delta_time, self.shark, self.bubbles, self.view_bounds())
+        self.level.keep_shark_out_of_rock(self.shark)
         for fish in self.fish_list:               # update every fish
             fish.update(delta_time)
         self.follow_shark(delta_time)             # move the camera after it
@@ -214,7 +227,6 @@ class SharkGame(arcade.Window):
                 last_x, last_y = fish.trail[-1]
                 if math.hypot(fish.center_x - last_x, fish.center_y - last_y) > 5:
                     fish.trail.append((fish.center_x, fish.center_y))
-
 
     def follow_shark(self, delta_time):
         """Glide the camera toward the shark, without showing past the world's edges"""
@@ -244,9 +256,12 @@ class SharkGame(arcade.Window):
         # things drawn later appear on top so go from back to front
         self.camera.use()
         self.sky.draw()            # sky above the surface
-        self.sea_floor.draw()      # sand at the bottom
-        self.bubbles.draw()        # bubbles
-        self.shark_list.draw()     # the shark in front of both
+        self.bubbles.draw()        # bubbles (behind the rock, so ones inside rock are hidden)
+        self.level.draw_rock()     # caves and rocks from the map
+        self.sea_floor.draw()      # sand at the bottom, covering the bottom edge of the rock
+        self.level.draw_props()    # seaweed and rocks placed in the map
+        self.level.draw_vents()    # glow of the volcanic vents
+        self.shark_list.draw()     # the shark in front of everything
         self.fish_list.draw()      # test fish
 
         if self.debugging: self.show_hit_boxes_and_path_lines()
@@ -266,6 +281,7 @@ class SharkGame(arcade.Window):
             # draw this fish's path so far
             if len(fish.trail) > 1:
                 arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
+
 
 def main():
     SharkGame()    # create the window and everything in it
