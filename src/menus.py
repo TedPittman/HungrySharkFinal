@@ -1,0 +1,250 @@
+"""
+Screens around the game: main menu, game over and leaderboard
+
+Each screen is an arcade.View
+window shows one view at a time and switches between them with show_view()
+so these screens and the game never need to import each other
+
+Buttons come from arcade.gui: a UIManager holds them, handles their mouse clicks
+and draws them
+"""
+
+import arcade
+import arcade.gui
+
+from constants import (BACKGROUND_COLOR, BUTTON_SPACING, BUTTON_WIDTH, HIGHLIGHT_COLOR, IMAGES, LEADERBOARD_SIZE,
+                       NAME_MAX_LENGTH, OVERLAY_COLOR, PANEL_COLOR, PIXELS_PER_METER, SCREEN_HEIGHT, SCREEN_WIDTH,
+                       SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, TEXT_COLOR, TITLE_COLOR)
+
+CENTER_X = SCREEN_WIDTH / 2
+ENTER_KEYS = {arcade.key.ENTER, arcade.key.NUM_ENTER}
+
+
+def centered_text(text, y, color=TEXT_COLOR, size=14, bold=False):
+    """A line of text centered across the screen at height y"""
+    return arcade.Text(text, CENTER_X, y, color, size, bold=bold, anchor_x="center", anchor_y="center")
+
+
+class Screen(arcade.View):
+    """What every menu screen shares: the ocean color background and a column or row of buttons"""
+    def __init__(self, buttons_bottom, vertical=True):
+        super().__init__(background_color=BACKGROUND_COLOR)
+        self.ui = arcade.gui.UIManager()
+        # The buttons sit in a box centered across the screen
+        # buttons_bottom pixels up from the bottom
+        # vertical=True stacks them in a column False puts them side by side
+        self.buttons = arcade.gui.UIBoxLayout(vertical=vertical, space_between=BUTTON_SPACING)
+        anchor = self.ui.add(arcade.gui.UIAnchorLayout())
+        anchor.add(self.buttons, anchor_x="center", anchor_y="bottom", align_y=buttons_bottom)
+
+    def add_button(self, label, action):
+        """Add a button that calls action() when it's clicked"""
+        button = arcade.gui.UIFlatButton(text=label, width=BUTTON_WIDTH)
+        button.on_click = lambda event: action()
+        self.buttons.add(button)
+
+    # arcade calls these when the window switches to or away from this screen
+    # buttons only react to the mouse while their screen is showing
+    def on_show_view(self):
+        self.ui.enable()
+
+    def on_hide_view(self):
+        self.ui.disable()
+
+
+class MenuView(Screen):
+    """First screen: title, the shark, and Play / Leaderboard / Quit"""
+    def __init__(self):
+        super().__init__(buttons_bottom=80)
+        self.add_button("Play", self.window.start_game)
+        self.add_button("Leaderboard", self.show_leaderboard)
+        self.add_button("Quit", self.window.close)
+
+        self.title = centered_text("Hungry Shark", 600, TITLE_COLOR, 64, bold=True)
+        self.hint = centered_text("Enter: play      L: leaderboard      Esc: quit", 35, size=12)
+
+        # the shark picture, turned to face right like in the game
+        # (the texture cache loads it from disk only the first time the menu opens)
+        picture = arcade.texture.default_texture_cache.load_or_get_texture(IMAGES / SHARK_IMAGE)
+        self.picture = picture.flip_left_right() if SHARK_IMAGE_FACES_LEFT else picture
+        # 420 pixels wide keeping the picture's shape
+        self.picture_area = arcade.XYWH(CENTER_X, 410, 420, 420 * picture.height / picture.width)
+
+    def show_leaderboard(self):
+        self.window.show_leaderboard(self.window.leaderboard.load())
+
+    def on_key_press(self, key, modifiers):
+        # keyboard shortcuts for the buttons
+        if key in ENTER_KEYS:
+            self.window.start_game()
+        elif key == arcade.key.L:
+            self.show_leaderboard()
+        elif key == arcade.key.ESCAPE:
+            self.window.close()
+
+    def on_draw(self):
+        self.clear()
+        self.title.draw()
+        arcade.draw_texture_rect(self.picture, self.picture_area)
+        self.hint.draw()
+        self.ui.draw()
+
+
+class GameOverView(Screen):
+    """
+    Shown when the shark runs out of health: the score and stats
+    plus a box to type a name for the leaderboard
+    """
+    def __init__(self, game):
+        super().__init__(buttons_bottom=170, vertical=False)
+        self.game = game   # the finished game drawn frozen behind this screen
+
+        # this game's results in the units the leaderboard database stores
+        shark = game.shark
+        self.score = shark.score
+        self.time_alive = int(shark.time_alive)                             # seconds
+        self.distance = int(shark.distance_traveled / PIXELS_PER_METER)     # meters
+        self.fish_eaten = shark.fish_eaten
+
+        self.add_button("Save score", self.save_score)
+        self.add_button("Play again", self.window.start_game)
+        self.add_button("Main menu", self.window.show_menu)
+
+        minutes, seconds = divmod(self.time_alive, 60)
+        stats = f"Survived {minutes}:{seconds:02d}      Fish eaten: {self.fish_eaten}      Swam {self.distance} m"
+        self.texts = [
+            centered_text("Game Over", 590, TITLE_COLOR, 56, bold=True),
+            centered_text(f"Score: {self.score}", 505, HIGHLIGHT_COLOR, 36, bold=True),
+            centered_text(stats, 450),
+            centered_text("Type your name for the leaderboard", 385),
+        ]
+
+        # the box the name is typed into
+        self.name = ""
+        self.name_box = arcade.XYWH(CENTER_X, 340, 420, 48)
+        # left-aligned so the text doesn't shift when the blinking cursor appears
+        self.name_text = arcade.Text("", self.name_box.left + 14, self.name_box.y, TITLE_COLOR, 20, anchor_y="center")
+        self.message = centered_text("Press Enter to save", 290, size=12)
+
+        self.cursor_time = 0.0    # seconds on this screen makes the cursor blink
+        self.fresh_key = False    # True right after a key is pressed on this screen (see on_text)
+
+    def save_score(self):
+        name = self.name.strip()
+        if not name:
+            self.message.text = "Type a name first"
+            self.message.color = HIGHLIGHT_COLOR
+            return
+        request = self.window.leaderboard.save(name, self.score, self.time_alive, self.distance, self.fish_eaten)
+        self.window.show_leaderboard(request, highlight=name)
+
+    def on_key_press(self, key, modifiers):
+        self.fresh_key = True
+        if key == arcade.key.BACKSPACE:
+            self.name = self.name[:-1]
+        elif key in ENTER_KEYS:
+            self.save_score()
+        elif key == arcade.key.ESCAPE:
+            self.window.show_menu()
+
+    def on_text(self, text):
+        """arcade calls this with each typed letter already capitalized when Shift is held"""
+        # Holding a key down repeats its letter here without another key press.
+        # Only take a letter that comes right after a key press on this screen,
+        # or a key still held from steering the shark
+        if not self.fresh_key:
+            return
+        self.fresh_key = False
+        # isprintable skips Enter and other keys that aren't letters
+        if text.isprintable() and len(self.name) < NAME_MAX_LENGTH:
+            self.name = (self.name + text).lstrip()   # lstrip: no spaces before the name
+            # typing clears the "Type a name first" warning
+            self.message.text = "Press Enter to save"
+            self.message.color = TEXT_COLOR
+
+    def on_update(self, delta_time):
+        self.cursor_time += delta_time
+
+    def on_draw(self):
+        self.clear()
+        self.game.on_draw()   # the game's last frame frozen behind everything
+        # darken it so the text stands out
+        arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT, OVERLAY_COLOR)
+        for text in self.texts:
+            text.draw()
+
+        arcade.draw_rect_filled(self.name_box, PANEL_COLOR)
+        arcade.draw_rect_outline(self.name_box, TEXT_COLOR, 2)
+        # cursor shows for half a second hides for half a second
+        cursor = "|" if int(self.cursor_time * 2) % 2 == 0 else ""
+        self.name_text.text = self.name + cursor
+        self.name_text.draw()
+
+        self.message.draw()
+        self.ui.draw()
+
+
+class LeaderboardView(Screen):
+    """
+    The best scores one row per player
+    request: the leaderboard save or load running in the background (see leaderboard.py)
+    highlight: the name just saved, shown in a different color
+    """
+    def __init__(self, request, highlight=None):
+        super().__init__(buttons_bottom=40, vertical=False)
+        self.add_button("Play", self.window.start_game)
+        self.add_button("Main menu", self.window.show_menu)
+
+        self.request = request
+        self.highlight = highlight
+        self.table = None   # Text for every cell built once the request is done
+
+        self.title = centered_text("Leaderboard", 650, TITLE_COLOR, 44, bold=True)
+        self.status = centered_text("Saving your score..." if highlight else "Loading...", 135, size=12)
+        # see-through panel behind the table: room for a header and LEADERBOARD_SIZE rows
+        self.panel = arcade.LRBT(CENTER_X - 300, CENTER_X + 300, 160, 600)
+
+    def build_table(self):
+        """One Text for every cell: rank, name and score on each row, header on top"""
+        # x positions of the three columns
+        rank_x, name_x, score_x = CENTER_X - 230, CENTER_X - 170, CENTER_X + 230
+        table = [
+            arcade.Text("#", rank_x, 575, TEXT_COLOR, 14, bold=True, anchor_x="right", anchor_y="center"),
+            arcade.Text("Name", name_x, 575, TEXT_COLOR, 14, bold=True, anchor_y="center"),
+            arcade.Text("Best score", score_x, 575, TEXT_COLOR, 14, bold=True, anchor_x="right", anchor_y="center"),
+        ]
+        for rank, (name, score) in enumerate(self.request.rows, start=1):
+            y = 575 - rank * 38   # each row 38 pixels below the one above
+            color = HIGHLIGHT_COLOR if name == self.highlight else TITLE_COLOR
+            table += [
+                arcade.Text(str(rank), rank_x, y, color, 16, anchor_x="right", anchor_y="center"),
+                arcade.Text(name, name_x, y, color, 16, anchor_y="center"),
+                arcade.Text(str(score), score_x, y, color, 16, anchor_x="right", anchor_y="center"),
+            ]
+        return table
+
+    def on_update(self, delta_time):
+        # once the background save or load finishes build the table (only once)
+        if self.request.done and self.table is None:
+            self.table = self.build_table()
+            note = self.request.note
+            if not self.request.rows:
+                note = "No scores yet. Play a game!      " + note
+            elif self.highlight and self.highlight not in [name for name, _ in self.request.rows]:
+                note = f"{self.highlight} isn't in the top {LEADERBOARD_SIZE} yet      " + note
+            self.status.text = note
+
+    def on_key_press(self, key, modifiers):
+        if key in ENTER_KEYS:
+            self.window.start_game()
+        elif key == arcade.key.ESCAPE:
+            self.window.show_menu()
+
+    def on_draw(self):
+        self.clear()
+        self.title.draw()
+        arcade.draw_rect_filled(self.panel, PANEL_COLOR)
+        for text in self.table or []:
+            text.draw()
+        self.status.draw()
+        self.ui.draw()

@@ -9,7 +9,10 @@ Controls
     Mouse                 the shark swims toward the cursor
     WASD / arrow keys     steer with the keyboard instead
     Left click / Space    boost
-    Esc                   quit
+    Esc                   back to the main menu
+
+Screens: main menu -> game -> game over (type your name) -> leaderboard
+The menus are in menus.py and scores saved by leaderboard.py
 """
 
 import math
@@ -25,6 +28,8 @@ from fish import Fish
 from hud import Hud
 from bubbles import BubbleField
 from level import Level
+from leaderboard import Leaderboard
+from menus import GameOverView, LeaderboardView, MenuView
 
 # Keys that steer in each direction
 # WASD and the arrow keys both work for each direction
@@ -84,10 +89,14 @@ def build_sky():
     return sky
 
 
-class SharkGame(arcade.Window):
+class GameView(arcade.View):
+    """
+    One game from the shark's first swim until it runs out of health
+    A view is one screen of the window
+    a new GameView is made for every game
+    """
     def __init__(self):
-        # open the window
-        super().__init__(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_TITLE)
+        super().__init__()
         # color the window is cleared to every frame
         # the water is anything not covered by sky or the sand (background)
         self.background_color = BACKGROUND_COLOR
@@ -148,7 +157,7 @@ class SharkGame(arcade.Window):
 
     def on_key_press(self, key, modifiers):
         if key == arcade.key.ESCAPE:
-            self.close()                   # Esc quits the game
+            self.window.show_menu()        # Esc leaves the game for the main menu
             return
         self.keys.add(key)                 # remember the key is held
         if key in STEER_KEYS:
@@ -228,6 +237,10 @@ class SharkGame(arcade.Window):
                 if math.hypot(fish.center_x - last_x, fish.center_y - last_y) > 5:
                     fish.trail.append((fish.center_x, fish.center_y))
 
+        # out of health: the game stops here and the game over screen takes over
+        if self.shark.health <= 0:
+            self.window.show_game_over(self)
+
     def follow_shark(self, delta_time):
         """Glide the camera toward the shark, without showing past the world's edges"""
         camera_x, camera_y = self.camera.position
@@ -283,9 +296,32 @@ class SharkGame(arcade.Window):
                 arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
 
 
+class SharkWindow(arcade.Window):
+    """
+    The game window: shows one screen (view) at a time and holds the leaderboard
+    Screens move on by calling these methods e.g. self.window.start_game()
+    """
+    def __init__(self):
+        super().__init__(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_TITLE)
+        self.leaderboard = Leaderboard()   # saved scores used by the game over and leaderboard screens
+
+    def show_menu(self):
+        self.show_view(MenuView())
+
+    def start_game(self):
+        self.show_view(GameView())   # a fresh game every time
+
+    def show_game_over(self, game):
+        self.show_view(GameOverView(game))
+
+    def show_leaderboard(self, request, highlight=None):
+        self.show_view(LeaderboardView(request, highlight))
+
+
 def main():
-    SharkGame()    # create the window and everything in it
-    arcade.run()   # start arcade's loop which calls on_update and on_draw until window closes
+    window = SharkWindow()   # open the window
+    window.show_menu()       # start on the main menu
+    arcade.run()             # start arcade's loop which calls on_update and on_draw until window closes
 
 
 if __name__ == "__main__":

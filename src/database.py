@@ -3,7 +3,10 @@ from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.base_query import FieldFilter
 import uuid
 
-class Firebase: 
+from constants import CREDENTIALS_FILE
+
+
+class Firebase:
     """ This class establishes the connection to a google cloud firestore
     database. It uses the credentials file to initialize the app. Within 
     it is a reference to the collection as well as the database.
@@ -30,11 +33,12 @@ class Firebase:
         update_user_stats: increments the user's counting stats after a game is played,
             check if a high score was achieved, and updates the database
         record_game: logs a game with all player stats into the database
+        get_top_users: the users with the highest high scores, best first
     """
 
     users_collection = 'users'
     games_collection = 'game_log'
-    cred_path = 'credentials.json'
+    cred_path = CREDENTIALS_FILE    # credentials.json
 
     def __init__(self):
         cred = credentials.Certificate(self.cred_path)
@@ -86,11 +90,16 @@ class Firebase:
             }
         )
 
+    def get_top_users(self, count):
+        query = self.users_ref.order_by('highscore', direction=firestore.Query.DESCENDING).limit(count)
+        return [User.from_dict(doc.to_dict()) for doc in query.stream()]
+
+
 """ This class represents a user. A new instance will be created
     once a unique username is entered by someone playing the game.
 
-Attributes: 
-    id (string): 
+Attributes:
+    id (string):
     name (string): username entered by player
     games_played (int): number of games played by user
     highscore (int): user's highscore
@@ -104,6 +113,7 @@ Methods:
     from_dict: from database to user object
 """
 
+
 class User:
     def __init__(self, name, userid = None):
         self.id = userid or self.generate_user_id()
@@ -114,11 +124,10 @@ class User:
         self.total_time_alive = 0
         self.total_distance_traveled = 0
         self.total_fish_eaten = 0
-        
 
     def generate_user_id(self):
         return str(uuid.uuid4().hex[:12])
-    
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -129,7 +138,7 @@ class User:
             'total_distance_traveled': self.total_distance_traveled,
             'total_fish_eaten': self.total_fish_eaten,
         }
-    
+
     @classmethod
     def from_dict(cls, source):
         user = cls(source['name'], userid = source['id'])
