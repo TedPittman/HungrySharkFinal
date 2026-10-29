@@ -133,7 +133,7 @@ SPEED_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - SPEED_GAUG
 HEALTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - HEALTH_GAUGE_BOTTOM + 4, 20, 20)
 
 # Controls info text and location 
-CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost      Esc: quit"
+CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost      Esc: menu"
 CONTROLS_HEIGHT = 40             # height of the strip behind the controls text
 
 # bubbles
@@ -146,3 +146,18 @@ BUBBLE_MAX_RISE = 120      # rise speed of the largest bubbles
 BUBBLE_SWAY = 10           # sideways sway distance in pixels
 BUBBLE_FADE_IN = 0.6       # seconds to fade in after spawning
 BUBBLE_OFF_KILL = 150      # how far off-screen a bubble can drift before it's removed
+
+# menus (main menu, game over, leaderboard)
+TITLE_COLOR = (255, 255, 255)        # big headings
+HIGHLIGHT_COLOR = (255, 200, 90)     # the player's own row on the leaderboard, and warnings
+OVERLAY_COLOR = (0, 20, 40, 200)     # dark see-through layer over the last frame of a finished game
+BUTTON_WIDTH = 220                   # width of every menu button in pixels
+BUTTON_SPACING = 20                  # gap between buttons in pixels
+NAME_MAX_LENGTH = 16                 # longest name a player can type
+
+# leaderboard
+LEADERBOARD_SIZE = 10                # how many of the best scores are listed
+# Firebase key for the team's online leaderboard. It's secret, so .gitignore keeps it out of git:
+# put your copy in the hungry_shark folder. Without it, scores are saved in LEADERBOARD_FILE
+CREDENTIALS_FILE = Path(__file__).resolve().parent.parent / "credentials.json"
+LEADERBOARD_FILE = Path(__file__).resolve().parent.parent / "leaderboard.json"

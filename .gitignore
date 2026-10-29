@@ -1,5 +1,7 @@
 __pycache__/
 credentials.json
+# scores saved on this computer when the online leaderboard isn't available
+leaderboard.json
 
 # virtual environments
 .venv/

@@ -16,6 +16,13 @@ or
 pip install -r requirements.txt
 cd src && python main.py
 
+## Leaderboard
+
+After a game ends, type a name to save the score. Scores go to the team's online
+Firestore database when credentials.json (the Firebase key) is in the hungry_shark
+folder. Without it, or offline, they're saved in leaderboard.json on this computer.
+Both files are kept out of git.
+
 ## Editing the map
 
 The caves, rocks, seaweed and volcanic vents come from maps/ocean.tmj. Open it in

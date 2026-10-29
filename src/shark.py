@@ -28,7 +28,10 @@ class Shark(arcade.Sprite):
         # Load the shark picture chosen in constants.py
         # algo_detailed traces a hit box that hugs the shark's outline (nose, fins, tail)
         # instead of arcade's default loose 8-sided box, so collisions match what you see
-        picture = arcade.load_texture(IMAGES / SHARK_IMAGE, hit_box_algorithm=arcade.hitbox.algo_detailed)
+        # loaded through arcade's texture cache: first game traces it
+        # and every new game after reuses it
+        picture = arcade.texture.default_texture_cache.load_or_get_texture(
+            IMAGES / SHARK_IMAGE, hit_box_algorithm=arcade.hitbox.algo_detailed)
         # movement code below treats a heading of 0 as "facing right" so
         # the picture has to face right too
         # If it faces left just mirror it left to right
@@ -63,6 +66,11 @@ class Shark(arcade.Sprite):
         self.health = MAX_HEALTH            # Initialize health
         self.score = 0                      # Initialize score
 
+        # stats for the game over screen and the leaderboard database
+        self.time_alive = 0.0               # seconds since the game started
+        self.distance_traveled = 0.0        # pixels swum
+        self.fish_eaten = 0
+
         # What the player is asking for this frame
         # steer() fills these in and update() uses them each frame
         self.target_angle = None    # direction to swim toward or None when there's no input
@@ -80,6 +88,7 @@ class Shark(arcade.Sprite):
 
         for fish in hits:
             fish.remove_from_sprite_lists()
+            self.fish_eaten += 1
 
             self.add_score(FISH_SCORE)        # add score
             self.update_health(FISH_SCORE)    # feed the shark
@@ -87,12 +96,8 @@ class Shark(arcade.Sprite):
     def update_health(self, change):
         """Increases or decreases health of the shark by a given value"""
         self.health = min(self.health + change, MAX_HEALTH)
-
-        # Shark dies if health goes below 0
-        if self.health <= 0:        
-            # For now, closing the window is fine but in the future
-            # will add a scoreboard popup after the game
-            arcade.close_window()       
+        # Shark dies when health reaches 0: the game checks every frame
+        # and shows the game over screen
 
     def add_score(self, amount):
         """Add score to the player's total"""
@@ -168,6 +173,8 @@ class Shark(arcade.Sprite):
         # scaling by delta_time keeps the shark's speed the same at any frame rate
         self.center_x += math.cos(self.heading) * self.speed * delta_time
         self.center_y += math.sin(self.heading) * self.speed * delta_time
+        self.distance_traveled += self.speed * delta_time
+        self.time_alive += delta_time
 
         # 6. stay inside the world, below the surface and above the sand
         self._keep_in_bounds()
