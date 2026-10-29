@@ -29,12 +29,17 @@ class Screen(arcade.View):
     """What every menu screen shares: the ocean color background and a column or row of buttons"""
     def __init__(self, buttons_bottom, vertical=True):
         super().__init__(background_color=BACKGROUND_COLOR)
+        # screens are laid out for SCREEN_WIDTH x SCREEN_HEIGHT and this camera
+        # scales them up to fill the window (see SharkWindow.make_camera in main.py)
+        self.camera = self.window.make_camera()
         self.ui = arcade.gui.UIManager()
+        self.ui.camera = self.window.make_camera()   # the buttons and their mouse clicks are scaled the same way
         # The buttons sit in a box centered across the screen
         # buttons_bottom pixels up from the bottom
         # vertical=True stacks them in a column False puts them side by side
         self.buttons = arcade.gui.UIBoxLayout(vertical=vertical, space_between=BUTTON_SPACING)
-        anchor = self.ui.add(arcade.gui.UIAnchorLayout())
+        # the layout is SCREEN_WIDTH x SCREEN_HEIGHT too (size_hint=None: don't stretch it to the window)
+        anchor = self.ui.add(arcade.gui.UIAnchorLayout(width=SCREEN_WIDTH, height=SCREEN_HEIGHT, size_hint=None))
         anchor.add(self.buttons, anchor_x="center", anchor_y="bottom", align_y=buttons_bottom)
 
     def add_button(self, label, action):
@@ -50,6 +55,12 @@ class Screen(arcade.View):
 
     def on_hide_view(self):
         self.ui.disable()
+
+    def on_resize(self, width, height):
+        # When the window changes size (like when maximized) the UIManager
+        # sets its camera back to the plain window size so scale everything again
+        self.window.fit_camera(self.camera)
+        self.ui.camera = self.window.make_camera()
 
 
 class MenuView(Screen):
@@ -84,6 +95,7 @@ class MenuView(Screen):
 
     def on_draw(self):
         self.clear()
+        self.camera.use()
         self.title.draw()
         arcade.draw_texture_rect(self.picture, self.picture_area)
         self.hint.draw()
@@ -165,9 +177,13 @@ class GameOverView(Screen):
     def on_update(self, delta_time):
         self.cursor_time += delta_time
 
+    def on_resize(self, width, height):
+        super().on_resize(width, height)
+        self.game.on_resize(width, height)   # the frozen game behind this screen fits the window too
+
     def on_draw(self):
-        self.clear()
-        self.game.on_draw()   # the game's last frame frozen behind everything
+        self.game.on_draw()   # the game's last frame frozen behind everything (it clears the screen first)
+        self.camera.use()
         # darken it so the text stands out
         arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT, OVERLAY_COLOR)
         for text in self.texts:
@@ -242,6 +258,7 @@ class LeaderboardView(Screen):
 
     def on_draw(self):
         self.clear()
+        self.camera.use()
         self.title.draw()
         arcade.draw_rect_filled(self.panel, PANEL_COLOR)
         for text in self.table or []:

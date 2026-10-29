@@ -11,6 +11,8 @@ Controls
     Left click / Space    boost
     Esc                   back to the main menu
 
+Opens maximized. Set MAXIMIZED = False in constants.py for a 1280 x 720 window
+
 Screens: main menu -> game -> game over (type your name) -> leaderboard
 The menus are in menus.py and scores saved by leaderboard.py
 """
@@ -19,9 +21,9 @@ import math
 import arcade   # window, sprites, camera, input, text
 from arcade.shape_list import ShapeElementList, create_line, create_rectangle_filled_with_colors
 
-from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS,
-                       SCREEN_HEIGHT, SCREEN_TITLE, SCREEN_WIDTH, SKY_HORIZON, SKY_TOP, SURFACE_LINE, SURFACE_Y,
-                       TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH)
+from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED,
+                       SAND_ROWS, SCREEN_HEIGHT, SCREEN_TITLE, SCREEN_WIDTH, SKY_HORIZON, SKY_TOP, SURFACE_LINE,
+                       SURFACE_Y, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH)
 
 from shark import Shark
 from fish import Fish
@@ -97,9 +99,10 @@ class GameView(arcade.View):
     """
     def __init__(self):
         super().__init__()
-        # color the window is cleared to every frame
-        # the water is anything not covered by sky or the sand (background)
-        self.background_color = BACKGROUND_COLOR
+        # color the window is cleared to every frame: black, for the bars at the edges
+        # of the window when its shape isn't 16:9 (see SharkWindow.fit_camera)
+        # on_draw then paints the water over the game area
+        self.background_color = arcade.color.BLACK
 
         # sky at top of world
         # sand at the bottom
@@ -128,10 +131,10 @@ class GameView(arcade.View):
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
-        self.camera = arcade.Camera2D()
-        self.camera.position = self.shark.position   # start centered on the shark
+        # (always a SCREEN_WIDTH x SCREEN_HEIGHT piece of it, scaled to fill the window)
+        self.camera = self.window.make_camera(self.shark.position)   # start centered on the shark
         # second camera for the HUD never moves
-        self.gui_camera = arcade.Camera2D()
+        self.gui_camera = self.window.make_camera()
 
         # Input state kept up to date by event handlers
         self.keys = set()             # keys currently held down
@@ -145,11 +148,16 @@ class GameView(arcade.View):
         self.bubbles = BubbleField()
         self.bubbles.fill(self.view_bounds())
 
+    def on_resize(self, width, height):
+        # the window was resized or maximized: fit both cameras to its new size
+        self.window.fit_camera(self.camera)
+        self.window.fit_camera(self.gui_camera)
+
     def view_bounds(self):
         """The part of the world the camera currently shows: (left, right, bottom, top)"""
         camera_x, camera_y = self.camera.position
-        return (camera_x - self.width / 2, camera_x + self.width / 2,
-                camera_y - self.height / 2, camera_y + self.height / 2)
+        return (camera_x - SCREEN_WIDTH / 2, camera_x + SCREEN_WIDTH / 2,
+                camera_y - SCREEN_HEIGHT / 2, camera_y + SCREEN_HEIGHT / 2)
 
     # input
     # Arcade calls these methods automatically when the player uses keyboard or mouse
@@ -197,10 +205,10 @@ class GameView(arcade.View):
 
         # Mouse: swim toward the cursor
         if self.mouse_steering and self.mouse_pos:
-            # cursor is in window pixels so find where the shark appears in window
-            # project() converts world coordinates to window pixels
-            shark_x, shark_y = self.camera.project(self.shark.position)
-            mouse_x, mouse_y = self.mouse_pos
+            # cursor is in window pixels so find the spot in the world it points at
+            # unproject() converts window pixels to world coordinates
+            mouse_x, mouse_y, _ = self.camera.unproject(self.mouse_pos)
+            shark_x, shark_y = self.shark.position
             distance = math.hypot(mouse_x - shark_x, mouse_y - shark_y)   # pixels from shark to cursor
             if distance > MOUSE_DEAD_ZONE:
                 # farther cursor = faster shark so map distance onto 0..1,
@@ -253,8 +261,8 @@ class GameView(arcade.View):
 
         # camera position is center of the screen
         # keep it at least half a screen away from every edge of the world
-        half_width = self.width / 2
-        half_height = self.height / 2
+        half_width = SCREEN_WIDTH / 2
+        half_height = SCREEN_HEIGHT / 2
         camera_x = max(half_width, min(WORLD_WIDTH - half_width, camera_x))
         camera_y = max(half_height, min(WORLD_HEIGHT - half_height, camera_y))
 
@@ -263,7 +271,11 @@ class GameView(arcade.View):
     # draw
     def on_draw(self):
         """Called by arcade every frame to draw the screen"""
-        self.clear()               # wipe the last frame with the background (water) color
+        self.clear()               # wipe the last frame (black)
+
+        # water: fill the game area, anything not covered by sky or sand shows it
+        self.gui_camera.use()
+        arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT, BACKGROUND_COLOR)
 
         # world seen through the camera that follows the shark
         # things drawn later appear on top so go from back to front
@@ -302,8 +314,39 @@ class SharkWindow(arcade.Window):
     Screens move on by calling these methods e.g. self.window.start_game()
     """
     def __init__(self):
-        super().__init__(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_TITLE)
+        # resizable: a normal window the player can resize, maximize and restore
+        super().__init__(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_TITLE, resizable=True)
+        self.set_minimum_size(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
+        if MAXIMIZED:
+            self.maximize()   # fill the screen but keep the title bar and taskbar (not fullscreen)
         self.leaderboard = Leaderboard()   # saved scores used by the game over and leaderboard screens
+
+    def clear(self, color=None, color_normalized=None, viewport=None):
+        """Every screen calls this at the start of each frame (self.clear() in on_draw)"""
+        # arcade only clears the area of the camera used last, which leaves out the bars
+        # at the edges, so they'd keep old pixels and flicker. Switching to the
+        # whole-window camera first makes the clear cover the whole window
+        self.default_camera.use()
+        super().clear(color=color, color_normalized=color_normalized, viewport=viewport)
+
+    def make_camera(self, position=(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)):
+        """A camera centered on position and fitted to the window (see fit_camera)"""
+        camera = arcade.Camera2D(position=position)
+        self.fit_camera(camera)
+        return camera
+
+    def fit_camera(self, camera):
+        """
+        Make the camera show a SCREEN_WIDTH x SCREEN_HEIGHT area scaled up to fill the window:
+        the game is laid out for that size so it looks the same at any window size
+        only bigger screens call this again whenever the window changes size
+        """
+        # projection: how much the camera shows (in game pixels)
+        camera.projection = arcade.XYWH(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+        # match_window stretches it over the window: the aspect keeps the 16:9 shape, so a
+        # window of a different shape gets bars at the edges instead of a squashed game
+        # projection=False keeps it showing the same SCREEN_WIDTH x SCREEN_HEIGHT area
+        camera.match_window(projection=False, aspect=SCREEN_WIDTH / SCREEN_HEIGHT)
 
     def show_menu(self):
         self.show_view(MenuView())

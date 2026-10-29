@@ -20,6 +20,9 @@ VENT_GLOW_COLOR = (255, 120, 40, 170) # orange glow of volcanic vents (R, G, B, 
 
 # window
 
+MAXIMIZED = True                                    # start with the window maximized (False: SCREEN_WIDTH x SCREEN_HEIGHT)
+# Everything is laid out for this screen size. In a bigger window it's scaled up to fill it,
+# keeping its shape, so the game looks the same at any window size, just bigger
 SCREEN_WIDTH = 1280                                 # window width, in pixels
 SCREEN_HEIGHT = 720                                 # window height, in pixels
 SCREEN_TITLE = "Hungry Shark (Stage 1: Swimming)"   # text shown in the title bar
