@@ -4,7 +4,7 @@ player's shark including movement, turning, and staying inside the world
 
 import math
 import arcade
-from game_timer import Timer
+from hud import Timer
 from constants import (BOOST_SPEED, BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, IMAGES, KILL_FACTOR, MAX_BOOST,
                        MAX_HEALTH, PIXELS_PER_METER, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
                        SHARK_IDLE_SPEED, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TURN_RATE, SURFACE_Y,

@@ -1,10 +1,11 @@
 import arcade
+import math
 
 from constants import (BAR_COLOR, BAR_HEIGHT, BAR_LEFT, BAR_WIDTH, BOOST_COLOR, BOOST_SPEED, CONTROLS_HEIGHT, CONTROLS_TEXT,
                        DEPTH_GAUGE_BOTTOM, DEPTH_ICON, DEPTH_ICON_IMAGE_BOUNDS, HEALTH_GAUGE_BOTTOM, HEALTH_ICON, HEALTH_ICON_IMAGE_BOUNDS,
                        IMAGES, MAX_HEALTH, PANEL_COLOR, PANEL_HEIGHT, PANEL_LEFT, PANEL_WIDTH, PIXELS_PER_METER, SCORE_POSITION_X,
                        SCORE_POSITION_Y, SCREEN_HEIGHT, SCREEN_WIDTH, SMALL_PANEL_WIDTH, SPEED_COLOR, SPEED_GAUGE_BOTTOM, SPEED_ICON,
-                       SPEED_ICON_IMAGE_BOUNDS, TEXT_COLOR)
+                       SPEED_ICON_IMAGE_BOUNDS, TEXT_COLOR, TIMER_THICKNESS)
 
 
 class Hud:
@@ -154,3 +155,72 @@ class Hud:
         """A strip along the bottom of the screen listing the controls"""
         arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, CONTROLS_HEIGHT, PANEL_COLOR)
         self.controls_text.draw()
+
+
+class Timer:
+    """Timer that tracks boost and cooldown"""
+    def __init__(self, duration=0, remaining=0, x=0, y=0, radius=0):
+        self.duration = duration        # Max duration
+        self.remaining = remaining      # Remaning time
+        self.x = x                      # Horiziontal position
+        self.y = y                      # Vertical position
+        self.radius = radius            # Radius
+
+    def update(self, delta_time):
+        """Update the timer using elapsed frame time."""
+        self.remaining = max(0, self.remaining - delta_time)
+
+    def recharge(self, delta_time):
+        """Recharge the timer using elapsed frame time"""
+        self.remaining = min(self.duration, self.remaining + delta_time)
+
+    @property
+    def progress(self):
+        """Progress is the fraction of time left on the timer"""
+        if self.duration > 0:   # Avoid divide by 0
+            return self.remaining / self.duration        
+        else:
+            return 0    
+        
+    @property
+    def angle(self):
+        """Returns the remaining angle in radians"""
+        return 2 * math.pi * self.progress
+
+    @property
+    def is_finished(self):
+        """Returns true if timer is finished"""
+        return self.remaining <= 0
+
+    def reset(self):
+        """Resets the timer to its max duration"""
+        self.remaining = self.duration
+
+
+    def draw(self):
+        """Draws a circluar outline to act as a baground for the timer
+           and an arc outline that shows the player how much boost they 
+           have left in their tank"""
+        
+        # Unsure about this
+        """ 
+        # Background circle
+        arcade.draw_circle_outline(
+            self.x, self.y, self.radius,
+            arcade.color.DARK_GRAY, border_width=TIMER_THICKNESS - 1
+        )"""
+
+        # Remaining timer arc
+        if self.remaining > 0:
+            start_angle = 90  
+            end_angle = start_angle - math.degrees(self.angle)
+
+            arcade.draw_arc_outline(
+                self.x, self.y,                 # Position
+                # Arcs are drawn using width and height, not radius
+                # Visually adjust size by subtracting the thickness of the border
+                self.radius * 2 - TIMER_THICKNESS, self.radius * 2 - TIMER_THICKNESS,
+                BOOST_COLOR,                    # Color
+                end_angle, start_angle,         # Size of arc
+                border_width=TIMER_THICKNESS    # Thickness
+            )
