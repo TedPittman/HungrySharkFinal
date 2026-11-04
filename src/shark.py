@@ -4,9 +4,11 @@ player's shark including movement, turning, and staying inside the world
 
 import math
 import arcade
+from arcade.geometry import are_polygons_intersecting
+from arcade import hitbox
 from hud import Timer
 from constants import (BOOST_SPEED, BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, IMAGES, KILL_FACTOR, MAX_BOOST,
-                       MAX_HEALTH, PIXELS_PER_METER, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
+                       MAX_HEALTH, PIXELS_PER_METER, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION, SHARK_EAT_HIT_BOX_POINTS,
                        SHARK_IDLE_SPEED, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TURN_RATE, SURFACE_Y,
                        TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WORLD_WIDTH)
 
@@ -77,6 +79,13 @@ class Shark(arcade.Sprite):
         self.throttle = 0.0         # 0 to 1 for how hard the player is pushing input
         self.wants_boost = False    # True while the boost button is held
 
+        self.eat_hit_box = hitbox.RotatableHitBox(
+            SHARK_EAT_HIT_BOX_POINTS,
+            position=self.position,
+            angle=self.angle,
+            scale=self.scale,
+        )
+
     def steer(self, target_angle, throttle, boost):
         """Record what angle the player wants this frame"""
         self.target_angle = target_angle
@@ -84,7 +93,15 @@ class Shark(arcade.Sprite):
         self.wants_boost = boost
 
     def eat(self, fish_list):
-        hits = arcade.check_for_collision_with_list(self, fish_list)
+        # sync the eat hit box with current angle and position
+        self.eat_hit_box.position = self.position
+        self.eat_hit_box.angle = self.angle
+        eat_points = self.eat_hit_box.get_adjusted_points()
+
+        hits = [ # check through collision with every fish sprite
+            fish for fish in fish_list
+            if are_polygons_intersecting(eat_points, fish.hit_box.get_adjusted_points())
+        ]
 
         for fish in hits:
             fish.remove_from_sprite_lists()
@@ -241,3 +258,14 @@ class Shark(arcade.Sprite):
         reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
         return (SURFACE_Y - self.center_y - reach) / PIXELS_PER_METER
         # subtracting reach so depth is measured from top of shark
+
+    def draw_eat_hit_box(self):
+        """Eating hitbox for debugging"""
+        self.eat_hit_box.position = self.position
+        self.eat_hit_box.angle = self.angle
+
+        arcade.draw_polygon_outline(
+            self.eat_hit_box.get_adjusted_points(),
+            arcade.color.RED,
+            2,
+        )

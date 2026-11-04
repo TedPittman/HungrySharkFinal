@@ -63,6 +63,9 @@ MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full
 PIXELS_PER_METER = 30     # How many pixels the shark has to move up or down before depth changes by 1 meter
 # PIXELS_PER_METER is set to thirty because the shark is 150 pixels and great white sharks are around 5 meters avg
 
+# shark hitbox for eating
+SHARK_EAT_HIT_BOX_POINTS = [(200, -50), (300, -50), (300, 25), (200, 50)]
+
 # boosting
 MAX_BOOST = 5             # Max number of seconds player can boost for consecutively
 BOOST_SPEED = 560         # top speed while boosting
@@ -91,8 +94,8 @@ FISH_ACCELERATION = 200
 FISH_DECELERATION = 100
 
 # fish pathing
-FISH_PATH = [(-150, 50), (150, 50),
-             (-150, -50), (150, -50)]
+FISH_PATH = [(-150, 25), (150, 25),
+             (-150, -25), (150, -25)]
 
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark

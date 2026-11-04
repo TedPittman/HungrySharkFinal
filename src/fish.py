@@ -92,7 +92,7 @@ class Fish(arcade.Sprite):
             self.pick_path(FISH_PATH, self.cur_path)
 
     def _keep_in_bounds(self):
-        """Push the shark back inside the world if it swam past an edge"""
+        """Push the fish back inside the world if it swam past an edge"""
         half = FISH_LENGTH / 2  # distance from the shark's center to its nose or tail
 
         # Left and right edges: keep the whole body on the map

@@ -142,7 +142,7 @@ class GameView(arcade.View):
         self.mouse_steering = False   # True when the mouse is in control
         self.mouse_boost = False      # True while the left mouse button is held
 
-        self.debugging = True        # "debugging mode to show lines and hitboxes" 
+        self.debugging = False        # "debugging mode to show lines and hitboxes" 
 
         # bubble inits
         self.bubbles = BubbleField()
@@ -299,6 +299,7 @@ class GameView(arcade.View):
     def show_hit_boxes_and_path_lines(self):
 
         self.shark.draw_hit_box(color=arcade.color.RED, line_thickness=1)
+        self.shark.draw_eat_hit_box()
 
         for fish in self.fish_list:
             fish.draw_hit_box(color=arcade.color.RED, line_thickness=1)
