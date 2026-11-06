@@ -27,6 +27,7 @@ from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MAXIMIZED, MO
 
 from shark import Shark
 from fish import Fish
+from static_objects import Mine, check_contacts
 from hud import Hud
 from bubbles import BubbleField
 from level import Level
@@ -128,6 +129,9 @@ class GameView(arcade.View):
         # another test fish
         self.fish2 = Fish(self.shark.center_x - 500, self.shark.center_y)
         self.fish_list.append(self.fish2)
+
+        self.static_objects = arcade.SpriteList()
+        self.static_objects.append(Mine("mine.png", self.shark.center_x, self.shark.center_y + 500, 60))
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
@@ -237,7 +241,9 @@ class GameView(arcade.View):
         self.follow_shark(delta_time)             # move the camera after it
         self.bubbles.update(delta_time, self.view_bounds())
 
-        self.shark.eat(self.fish_list)      # constantly checks for collision between shark and fish_list
+        self.shark.eat(self.fish_list)      # constantly checks for collision between shark and fish_list\
+
+        check_contacts(self.shark, self.static_objects, delta_time)  # check contacts with static objects
 
         if self.debugging: # Displays lines of fish while in "debugging mode"
             for fish in self.fish_list:
@@ -280,14 +286,15 @@ class GameView(arcade.View):
         # world seen through the camera that follows the shark
         # things drawn later appear on top so go from back to front
         self.camera.use()
-        self.sky.draw()            # sky above the surface
-        self.bubbles.draw()        # bubbles (behind the rock, so ones inside rock are hidden)
-        self.level.draw_rock()     # caves and rocks from the map
-        self.sea_floor.draw()      # sand at the bottom, covering the bottom edge of the rock
-        self.level.draw_props()    # seaweed and rocks placed in the map
-        self.level.draw_vents()    # glow of the volcanic vents
-        self.shark_list.draw()     # the shark in front of everything
-        self.fish_list.draw()      # test fish
+        self.sky.draw()             # sky above the surface
+        self.bubbles.draw()         # bubbles (behind the rock, so ones inside rock are hidden)
+        self.level.draw_rock()      # caves and rocks from the map
+        self.sea_floor.draw()       # sand at the bottom, covering the bottom edge of the rock
+        self.level.draw_props()     # seaweed and rocks placed in the map
+        self.level.draw_vents()     # glow of the volcanic vents
+        self.static_objects.draw()  # all static objects
+        self.shark_list.draw()      # the shark in front of everything
+        self.fish_list.draw()       # test fish
 
         if self.debugging: self.show_hit_boxes_and_path_lines()
 
@@ -299,6 +306,10 @@ class GameView(arcade.View):
     def show_hit_boxes_and_path_lines(self):
 
         self.shark.draw_hit_box(color=arcade.color.RED, line_thickness=1)
+
+        for obj in self.static_objects:
+            obj.draw_hit_box(color=arcade.color.RED, line_thickness=1)
+
 
         for fish in self.fish_list:
             fish.draw_hit_box(color=arcade.color.RED, line_thickness=1)
