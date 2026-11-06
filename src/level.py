@@ -234,7 +234,8 @@ class Level:
             # the hot water pushes the shark up and burns it a little
             if vent.area.point_in_rect(shark.position):
                 shark.center_y += vent.push * delta_time
-                if vent.damage:
+                # no burn damage in debug mode
+                if vent.damage and not arcade.get_window().debugging:
                     shark.update_health(-vent.damage * delta_time)
 
     # drawing

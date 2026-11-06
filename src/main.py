@@ -142,11 +142,11 @@ class GameView(arcade.View):
         self.mouse_steering = False   # True when the mouse is in control
         self.mouse_boost = False      # True while the left mouse button is held
 
-        self.debugging = False        # "debugging mode to show lines and hitboxes" 
-
         # bubble inits
         self.bubbles = BubbleField()
         self.bubbles.fill(self.view_bounds())
+
+        self.debugging = self.window.debugging
 
     def on_resize(self, width, height):
         # the window was resized or maximized: fit both cameras to its new size
@@ -322,6 +322,8 @@ class SharkWindow(arcade.Window):
             self.maximize()   # fill the screen but keep the title bar and taskbar (not fullscreen)
         self.leaderboard = Leaderboard()   # saved scores used by the game over and leaderboard screens
 
+        self.debugging = False 
+
     def clear(self, color=None, color_normalized=None, viewport=None):
         """Every screen calls this at the start of each frame (self.clear() in on_draw)"""
         # arcade only clears the area of the camera used last, which leaves out the bars
@@ -360,7 +362,6 @@ class SharkWindow(arcade.Window):
 
     def show_leaderboard(self, request, highlight=None):
         self.show_view(LeaderboardView(request, highlight))
-
 
 def main():
     window = SharkWindow()   # open the window

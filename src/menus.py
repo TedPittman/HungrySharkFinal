@@ -9,6 +9,8 @@ Buttons come from arcade.gui: a UIManager holds them, handles their mouse clicks
 and draws them
 """
 
+from dataclasses import replace
+
 import arcade
 import arcade.gui
 
@@ -18,6 +20,10 @@ from constants import (BACKGROUND_COLOR, BUTTON_SPACING, BUTTON_WIDTH, HIGHLIGHT
 
 CENTER_X = SCREEN_WIDTH / 2
 ENTER_KEYS = {arcade.key.ENTER, arcade.key.NUM_ENTER}
+
+# the normal button style with red text, for the Debug Mode button while debug mode is on
+DEBUG_ON_STYLE = {state: replace(style, font_color=arcade.color.RED)
+                  for state, style in arcade.gui.UIFlatButton.DEFAULT_STYLE.items()}
 
 
 def centered_text(text, y, color=TEXT_COLOR, size=14, bold=False):
@@ -47,6 +53,7 @@ class Screen(arcade.View):
         button = arcade.gui.UIFlatButton(text=label, width=BUTTON_WIDTH)
         button.on_click = lambda event: action()
         self.buttons.add(button)
+        return button
 
     # arcade calls these when the window switches to or away from this screen
     # buttons only react to the mouse while their screen is showing
@@ -66,10 +73,12 @@ class Screen(arcade.View):
 class MenuView(Screen):
     """First screen: title, the shark, and Play / Leaderboard / Quit"""
     def __init__(self):
-        super().__init__(buttons_bottom=80)
+        super().__init__(buttons_bottom=60)
         self.add_button("Play", self.window.start_game)
         self.add_button("Leaderboard", self.show_leaderboard)
         self.add_button("Quit", self.window.close)
+        self.debug_button = self.add_button("Debug Mode", self.toggle_debug)
+        self.update_debug_button()   # red right away if debug mode was already on
 
         self.title = centered_text("Hungry Shark", 600, TITLE_COLOR, 64, bold=True)
         self.hint = centered_text("Enter: play      L: leaderboard      Esc: quit", 35, size=12)
@@ -79,10 +88,20 @@ class MenuView(Screen):
         picture = arcade.texture.default_texture_cache.load_or_get_texture(IMAGES / SHARK_IMAGE)
         self.picture = picture.flip_left_right() if SHARK_IMAGE_FACES_LEFT else picture
         # 420 pixels wide keeping the picture's shape
-        self.picture_area = arcade.XYWH(CENTER_X, 410, 420, 420 * picture.height / picture.width)
+        self.picture_area = arcade.XYWH(CENTER_X, 430, 420, 420 * picture.height / picture.width)
 
     def show_leaderboard(self):
         self.window.show_leaderboard(self.window.leaderboard.load())
+
+    def toggle_debug(self):
+        self.window.debugging = not self.window.debugging        # "debugging mode to show lines and hitboxes"
+        self.update_debug_button()
+
+    def update_debug_button(self):
+        """Red text on the Debug Mode button while debug mode is on"""
+        self.debug_button.style = DEBUG_ON_STYLE if self.window.debugging else arcade.gui.UIFlatButton.DEFAULT_STYLE
+        self.debug_button.trigger_render()   # redraw the button with the new style
+
 
     def on_key_press(self, key, modifiers):
         # keyboard shortcuts for the buttons

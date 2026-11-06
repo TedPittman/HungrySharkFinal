@@ -136,7 +136,8 @@ class Shark(arcade.Sprite):
 
         # Player is actively boosting
         if self.boosting:
-            self.boost_timer.update(delta_time)     # Update the boost timer (remove boost from tank)
+            if not arcade.get_window().debugging:   # Boost tank doesn't drain in debug mode
+                self.boost_timer.update(delta_time) # Update the boost timer (remove boost from tank)
             self.cooldown_timer.reset()             # Reset the cooldown
 
         # Player was boosting last frame, but not is not
@@ -183,7 +184,9 @@ class Shark(arcade.Sprite):
 
         # 4. update the sharks health, depending on how fast it is moving
         # scaled by delta_time so health drains at the same rate at any frame rate
-        self.update_health(-self.speed / KILL_FACTOR * delta_time)
+        # skipped in debug mode so the shark doesn't starve while testing
+        if not arcade.get_window().debugging:
+            self.update_health(-self.speed / KILL_FACTOR * delta_time)
 
         # 5. move along the heading
         # cos/sin split the speed into horizontal and vertical parts
