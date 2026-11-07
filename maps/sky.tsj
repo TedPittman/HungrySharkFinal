@@ -1,0 +1,79 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "sky",
+ "spacing": 0,
+ "tilecount": 10,
+ "tiledversion": "1.12.2",
+ "tileheight": 138,
+ "tiles": [
+  {
+   "id": 0,
+   "image": "../images/clouds/cloud1.png",
+   "imageheight": 127,
+   "imagewidth": 190
+  },
+  {
+   "id": 1,
+   "image": "../images/clouds/cloud2.png",
+   "imageheight": 125,
+   "imagewidth": 200
+  },
+  {
+   "id": 2,
+   "image": "../images/clouds/cloud3.png",
+   "imageheight": 121,
+   "imagewidth": 177
+  },
+  {
+   "id": 3,
+   "image": "../images/clouds/cloud4.png",
+   "imageheight": 124,
+   "imagewidth": 228
+  },
+  {
+   "id": 4,
+   "image": "../images/clouds/cloud5.png",
+   "imageheight": 135,
+   "imagewidth": 238
+  },
+  {
+   "id": 5,
+   "image": "../images/clouds/cloud6.png",
+   "imageheight": 138,
+   "imagewidth": 266
+  },
+  {
+   "id": 6,
+   "image": "../images/clouds/cloud7.png",
+   "imageheight": 118,
+   "imagewidth": 234
+  },
+  {
+   "id": 7,
+   "image": "../images/clouds/cloud8.png",
+   "imageheight": 119,
+   "imagewidth": 210
+  },
+  {
+   "id": 8,
+   "image": "../images/clouds/cloud9.png",
+   "imageheight": 119,
+   "imagewidth": 213
+  },
+  {
+   "id": 9,
+   "image": "../images/seagull.png",
+   "imageheight": 116,
+   "imagewidth": 128
+  }
+ ],
+ "tilewidth": 266,
+ "type": "tileset",
+ "version": "1.10"
+}
