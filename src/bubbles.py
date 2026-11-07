@@ -8,7 +8,8 @@ import random
 import arcade
 from PIL import Image, ImageDraw
 from constants import (BUBBLE_OFF_KILL, BUBBLE_FADE_IN, BUBBLE_MAX, BUBBLE_MAX_RISE, BUBBLE_MAX_SIZE,
-                       BUBBLE_MIN_RISE, BUBBLE_MIN_SIZE, BUBBLE_SPAWN_RATE, BUBBLE_SWAY, FLOOR_Y, SURFACE_Y)
+                       BUBBLE_MIN_RISE, BUBBLE_MIN_SIZE, BUBBLE_SPAWN_RATE, BUBBLE_SWAY, FLOOR_Y)
+from level import SURFACE_Y   # the water line, from the map
 
 
 def make_bubble_texture(size=64):

@@ -1,5 +1,6 @@
 """
-player's shark including movement, turning, and staying inside the world
+player's shark including movement, turning, jumping out of the water,
+getting unstuck from rock, and staying inside the world
 """
 
 import math
@@ -7,10 +8,17 @@ import arcade
 from arcade.geometry import are_polygons_intersecting
 from arcade import hitbox
 from hud import Timer
-from constants import (BOOST_SPEED, BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, IMAGES, KILL_FACTOR, MAX_BOOST,
-                       MAX_HEALTH, PIXELS_PER_METER, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION, SHARK_EAT_HIT_BOX_POINTS,
-                       SHARK_IDLE_SPEED, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TURN_RATE, SURFACE_Y,
-                       TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WORLD_WIDTH)
+from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SPEED, BOOST_TURN_FACTOR, COOLDOWN,
+                       FISH_SCORE, FLOOR_Y, GRAVITY, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH, PIXELS_PER_METER,
+                       SEAGULL_SCORE, SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
+                       SHARK_EAT_HIT_BOX_POINTS, SHARK_IDLE_SPEED, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT,
+                       SHARK_LENGTH, SHARK_TURN_RATE, STUCK_FRACTION, STUCK_TIME, TIMER_POSITION_X,
+                       TIMER_POSITION_Y, TIMER_RADIUS, WATER_ENTRY_DAMPING, WORLD_WIDTH)
+from level import SURFACE_Y   # the water line, from the map
+
+# when turning straight around is blocked by rock, the next frames try these many
+# degrees away from straight around instead: closest first, alternating sides
+TURN_AROUND_TRIES = (0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90)
 
 
 def angle_difference(a, b):
@@ -60,6 +68,12 @@ class Shark(arcade.Sprite):
         self.speed = 0.0                    # current speed in pixels per second
         self.boosting = False               # True while actually boosting (speed gauge turns orange)
         self.was_boosting = False           # True when the user was boosting in the previous frame
+        self.airborne = False               # True while the shark is out of the water in a jump (see cross_surface)
+
+        # getting unstuck (see check_if_stuck)
+        self.stuck_time = 0.0               # seconds rock has been stopping the shark from getting anywhere
+        self.escape_time = None             # seconds since it started backing out, None when it isn't
+        self.turn_tries = 0                 # how many times it has tried turning around since it started
 
         # Timers to track boost and cooldown
         self.boost_timer = Timer(MAX_BOOST, MAX_BOOST, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS)
@@ -92,23 +106,33 @@ class Shark(arcade.Sprite):
         self.throttle = throttle
         self.wants_boost = boost
 
-    def eat(self, fish_list):
+    def bite(self, prey_list):
+        # eat every sprite in prey_list that's touching the shark's mouth and return them
         # sync the eat hit box with current angle and position
         self.eat_hit_box.position = self.position
         self.eat_hit_box.angle = self.angle
         eat_points = self.eat_hit_box.get_adjusted_points()
 
-        hits = [ # check through collision with every fish sprite
-            fish for fish in fish_list
-            if are_polygons_intersecting(eat_points, fish.hit_box.get_adjusted_points())
+        hits = [ # check through collision with every sprite
+            prey for prey in prey_list
+            if are_polygons_intersecting(eat_points, prey.hit_box.get_adjusted_points())
         ]
+        for prey in hits:
+            prey.remove_from_sprite_lists()
+        return hits
 
-        for fish in hits:
-            fish.remove_from_sprite_lists()
+    def eat(self, fish_list):
+        for _ in self.bite(fish_list):
             self.fish_eaten += 1
 
             self.add_score(FISH_SCORE)        # add score
             self.update_health(FISH_SCORE)    # feed the shark
+
+    def eat_seagulls(self, seagull_list):
+        # seagulls are only in the sky, so the shark has to jump to catch one
+        for _ in self.bite(seagull_list):
+            self.add_score(SEAGULL_SCORE)
+            self.update_health(SEAGULL_SCORE)
 
     def update_health(self, change):
         """Increases or decreases health of the shark by a given value"""
@@ -132,6 +156,8 @@ class Shark(arcade.Sprite):
             self.wants_boost                        # Player is attempting to boost
             and self.throttle > 0                   # Player is moving in some direction
             and not self.boost_timer.is_finished    # Player has boost in the tank
+            and not self.airborne                   # can't boost without water to push against
+            and self.escape_time is None            # or while backing out of a tight spot
         )
 
         # Player is actively boosting
@@ -154,8 +180,42 @@ class Shark(arcade.Sprite):
 
         # Note that player was boosting on this frame so that
         # it is known on the next frame
-        self.was_boosting = self.boosting           
+        self.was_boosting = self.boosting
 
+        # 2. and 3. pick the heading and speed for this frame
+        if self.escape_time is not None:
+            self._back_out(delta_time)   # stuck: back out and turn around, ignoring the player
+        elif self.airborne:
+            self._fly(delta_time)        # out of the water: no steering, gravity pulls it into an arc
+        else:
+            self._swim(delta_time)       # in the water: steer the way the player wants
+
+        # 4. update the sharks health, depending on how fast it is moving
+        # scaled by delta_time so health drains at the same rate at any frame rate
+        # skipped in debug mode so the shark doesn't starve while testing
+        if not arcade.get_window().debugging:
+            self.update_health(-self.speed / KILL_FACTOR * delta_time)
+
+        # 5. move along the heading (tail first while backing out of a tight spot)
+        # cos/sin split the speed into horizontal and vertical parts
+        # scaling by delta_time keeps the shark's speed the same at any frame rate
+        distance = self.speed * delta_time
+        if self.escape_time is not None and self.escape_time < BACK_OUT_TIME:
+            distance = -distance
+        self.center_x += math.cos(self.heading) * distance
+        self.center_y += math.sin(self.heading) * distance
+        self.distance_traveled += self.speed * delta_time
+        self.time_alive += delta_time
+
+        # 6. stay inside the world and above the sand
+        # (leaving or falling back into the water is checked once the move is final, see cross_surface)
+        self._keep_in_bounds()
+
+        # 7. point the picture the way the shark is heading
+        self.face_heading()
+
+    def _swim(self, delta_time):
+        """Turn toward the direction the player is steering and speed up or slow down"""
         # 2. turn toward direction the player is steering
         if self.target_angle is not None and self.throttle > 0:
             # most the shark may turn this frame (less while boosting)
@@ -182,25 +242,81 @@ class Shark(arcade.Sprite):
             # Slow down but stop exactly at the target instead of undershooting
             self.speed = max(target_speed, self.speed - SHARK_DECELERATION * delta_time)
 
-        # 4. update the sharks health, depending on how fast it is moving
-        # scaled by delta_time so health drains at the same rate at any frame rate
-        # skipped in debug mode so the shark doesn't starve while testing
-        if not arcade.get_window().debugging:
-            self.update_health(-self.speed / KILL_FACTOR * delta_time)
+    def _fly(self, delta_time):
+        """Out of the water: shark cant steer and gravity bends its path in an arc"""
+        # split the speed into sideways and up/down parts let gravity slow the
+        # upward part (or speed up falling) then put them back together
+        # the heading follows the arc so the nose points up on the way up and down on the way down
+        sideways = math.cos(self.heading) * self.speed
+        upward = math.sin(self.heading) * self.speed - GRAVITY * delta_time
+        self.heading = math.atan2(upward, sideways)
+        self.speed = math.hypot(sideways, upward)
 
-        # 5. move along the heading
-        # cos/sin split the speed into horizontal and vertical parts
-        # scaling by delta_time keeps the shark's speed the same at any frame rate
-        self.center_x += math.cos(self.heading) * self.speed * delta_time
-        self.center_y += math.sin(self.heading) * self.speed * delta_time
-        self.distance_traveled += self.speed * delta_time
-        self.time_alive += delta_time
+    def _back_out(self, delta_time):
+        """
+        Stuck against rock: back up tail first for a moment then turn around
+        (check_if_stuck starts this and decides when done)
+        """
+        self.escape_time += delta_time
+        self.speed = BACK_OUT_SPEED
+        if self.escape_time >= BACK_OUT_TIME:
+            # backed out far enough: turn around all at once instead of swinging round
+            # because swinging a long shark round in a tight spot is what hits the rock
+            # facing the other way the picture is just mirrored so it usually fits where the shark already is
+            # it keeps going the same way as it was backing out, now nose first
+            # the level undoes the turn if it would still touch rock so each frame tries a
+            # heading a little further from straight around (e.g. shark wedged
+            # diagonally in a narrow shaft fits once it points along the shaft)
+            offset = TURN_AROUND_TRIES[self.turn_tries % len(TURN_AROUND_TRIES)]
+            self.turn_tries += 1
+            self.heading = angle_difference(0.0, self.heading + math.pi + math.radians(offset))
 
-        # 6. stay inside the world, below the surface and above the sand
-        self._keep_in_bounds()
+    def check_if_stuck(self, delta_time, hit_rock):
+        """
+        Notice when rock has the shark stuck, and start backing it out
+        Called every frame after the level has kept the shark out of rock
+        hit_rock is True when rock stopped some of this frame's turn or move
+        """
+        old_x, old_y, old_heading, _ = self.previous
 
-        # 7. point the picture the way the shark is heading
-        self.face_heading()
+        # backing out: done once it tried turning around w/ _back_out and the
+        # level didnt undo the turn which would have put the old heading back
+        if self.escape_time is not None:
+            if self.escape_time >= BACK_OUT_TIME and self.heading != old_heading:
+                self.escape_time = None    # turned around: the player has control again
+            elif self.escape_time > BACK_OUT_GIVE_UP:
+                self.escape_time = None    # couldnt turn around: give the player control back anyway
+            return
+
+        # stuck: rock is in the way and the shark covered only a small part of the
+        # distance its speed should have taken it
+        moved = math.dist((old_x, old_y), self.position)
+        if hit_rock and moved < STUCK_FRACTION * self.speed * delta_time:
+            self.stuck_time += delta_time
+            if self.stuck_time >= STUCK_TIME:
+                self.stuck_time = 0.0
+                self.escape_time = 0.0     # start backing out next frame (_back_out)
+                self.turn_tries = 0
+        else:
+            self.stuck_time = 0.0
+
+    def cross_surface(self):
+        """
+        shark leaping out of the water or falling back in
+        Called every frame once this frame's move is final (after vents and rock)
+        and returns how fast it went up or down through the surface (for splash)
+        or 0 if it didn't cross it
+        The shark is out of the water whenever its center is above the water line at any speed:
+        a slow shark just pokes out and drops back in, a fast one fully jumps
+        """
+        out_of_water = self.center_y >= SURFACE_Y
+        if out_of_water == self.airborne:
+            return 0.0
+        self.airborne = out_of_water
+        crossing_speed = abs(math.sin(self.heading) * self.speed)
+        if not out_of_water:
+            self.speed *= WATER_ENTRY_DAMPING   # hitting the water slows it down
+        return crossing_speed
 
     def _keep_in_bounds(self):
         """Push the shark back inside the world if it swam past an edge"""
@@ -213,14 +329,8 @@ class Shark(arcade.Sprite):
         # pointing straight up or down the nose or tail sticks out a full half length
         reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
 
-        # Water surface: the shark can't leave the water so push it back
-        # down if any part of it pokes up into the sky
-        highest_point = self.center_y + reach
-        if highest_point > SURFACE_Y:
-            self.center_y -= highest_point - SURFACE_Y
-
         # Sea floor: lift the shark straight up if any part of it dips into the sand
-        # in both cases the heading is untouched so the shark skims
+        # the heading is untouched so the shark skims
         # along the edge and steering away still works
         lowest_point = self.center_y - reach
         if lowest_point < FLOOR_Y:
@@ -259,8 +369,9 @@ class Shark(arcade.Sprite):
         """How far below the water surface the shark is, in meters"""
         half = SHARK_LENGTH / 2
         reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
-        return (SURFACE_Y - self.center_y - reach) / PIXELS_PER_METER
         # subtracting reach so depth is measured from top of shark
+        # never below 0: out of the water in a jump the depth is just 0
+        return max(0.0, (SURFACE_Y - self.center_y - reach) / PIXELS_PER_METER)
 
     def draw_eat_hit_box(self):
         """Eating hitbox for debugging"""

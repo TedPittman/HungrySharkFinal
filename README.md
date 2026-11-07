@@ -25,8 +25,9 @@ Both files are kept out of git.
 
 ## Editing the map
 
-The caves, rocks, seaweed and volcanic vents come from maps/ocean.tmj. Open it in
-Tiled (https://www.mapeditor.org), change it, save, and run the game
+The caves, rocks, seaweed, volcanic vents, the water line, the clouds and the seagulls
+come from maps/ocean.tmj. Open it in Tiled (https://www.mapeditor.org), change it, save,
+and run the game
 
 layers:
 
@@ -37,9 +38,22 @@ layers:
            properties: push (pixels/second), damage (health/second),
            bubbles_per_second
   spawns   points; "shark_start" is where the shark begins
-  guides   marks the sand, the sky and area names while editing; ignored by the game
+  sky      one rectangle named "sky": its bottom edge is the water's surface (where the
+           waves roll and the shark jumps out) and its top edge is the top of the world
+  clouds   cloud pictures from the "sky" tileset, placed with "Insert Tile". They drift
+           right and come back around. Custom property: speed (pixels/second)
+  seagulls seagull pictures from the "sky" tileset, for the shark to catch by jumping.
+           Each flies back and forth around where it's placed. Custom properties:
+           speed (pixels/second), distance (how far it flies to either side)
+  guides   marks the sand and area names while editing; ignored by the game
+
+The "sky" tileset (maps/sky.tsj) is the cloud and seagull pictures. To add a picture,
+open it in Tiled and use "Add Tiles".
 
 ## Image credits
 
 Sand tiles and fish sprites (images/fish/, images/spritesheet-double.*): Fish Pack by
 Kenney (https://kenney.nl/assets/fish-pack), CC0. See images/KENNEY_LICENSE.txt.
+
+Clouds (images/clouds/): Background Elements by Kenney
+(https://kenney.nl/assets/background-elements), CC0. See images/clouds/KENNEY_LICENSE.txt.

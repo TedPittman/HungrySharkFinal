@@ -9,7 +9,8 @@ import arcade
 # Folder that holds the PNG images
 IMAGES = Path(__file__).resolve().parent.parent / "images"
 
-# map made in Tiled: open this file in Tiled to edit caves, rocks, props and vents
+# map made in Tiled: open this file in Tiled to edit caves, rocks, props, vents,
+# the sky and water line, clouds and seagulls (see level.py for its layers)
 MAP_FILE = Path(__file__).resolve().parent.parent / "maps" / "ocean.tmj"
 
 # rock from the map
@@ -34,9 +35,9 @@ BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: shows wherever
 
 TILE_SIZE = 128                   # each sand tile image is 128 x 128 pixels
 WORLD_WIDTH = 70 * TILE_SIZE      # 70 tiles across (8960 px), wider than the window
-SURFACE_Y = 2600                  # height of the water's surface; the shark can't swim above it
-WORLD_HEIGHT = SURFACE_Y + 500    # top of the world: leaves 500 px of sky above the water
-SAND_ROWS = 2                     # how many rows of sand tiles are stacked at the bottom
+# the water's surface (SURFACE_Y) and the top of the world (WORLD_HEIGHT) come from
+# the "sky" rectangle in the map, so they're in level.py
+SAND_ROWS = 2                    # how many rows of sand tiles are stacked at the bottom
 # Height of the top of the sand
 # wavy edge on the top tile starts a little
 # below the top of the image, so subtract a few pixels
@@ -63,6 +64,20 @@ MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full
 PIXELS_PER_METER = 30     # How many pixels the shark has to move up or down before depth changes by 1 meter
 # PIXELS_PER_METER is set to thirty because the shark is 150 pixels and great white sharks are around 5 meters avg
 
+# getting unstuck: when rock stops the shark and it's barely moving for a moment,
+# it backs out tail first and then turns around (see Shark.check_if_stuck)
+STUCK_TIME = 0.4          # seconds of being blocked by rock and barely moving before the shark counts as stuck
+STUCK_FRACTION = 0.2      # "barely moving": covering less than this fraction of the distance its speed should cover
+BACK_OUT_TIME = 0.3       # seconds the shark backs up tail first before it turns around
+BACK_OUT_SPEED = 200      # speed while backing out, in pixels per second
+BACK_OUT_GIVE_UP = 2.0    # if it still can't turn around after this many seconds the player gets control back
+
+# jumping out of the water: the shark is out of the water whenever its center is above SURFACE_Y
+GRAVITY = 1100            # how quickly the shark falls once it's out of the water, in pixels per second per second
+WATER_ENTRY_DAMPING = 0.7 # hitting the water keeps this fraction of the shark's speed
+SPLASH_MIN_SPEED = 120    # crossing the surface slower than this (up or down, pixels per second) makes no splash
+SPLASH_FULL_SPEED = 650   # crossing it this fast or faster makes the biggest splash
+
 # shark hitbox for eating
 SHARK_EAT_HIT_BOX_POINTS = [(200, -50), (300, -50), (300, 25), (200, 50)]
 
@@ -86,6 +101,11 @@ MAX_HEALTH = 1000         # Shark's starting and max health
 KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR (cruising at 280 px/s costs about 24/s)
 FISH_SCORE = 100          # Score achieved by eating a fish
 
+# seagulls flying over the water (see seagulls.py)
+# where they are, how big and how fast is set in the map: pictures on its "seagulls" layer
+SEAGULL_SCORE = 250           # score and health for catching one
+SEAGULL_RESPAWN_TIME = 6.0    # seconds before an eaten seagull flies back in where it was placed
+
 # fish movement
 FISH_LENGTH = 50
 FISH_IDLE_SPEED = 50
@@ -103,7 +123,12 @@ CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark
 # sky
 SKY_HORIZON = (182, 224, 245)     # pale blue right above the water
 SKY_TOP = (88, 150, 222)          # deeper blue at the top of the world
-SURFACE_LINE = (230, 248, 255)    # white line where the water meets the sky
+FOAM_COLOR = (230, 248, 255)      # white foam along the tops of the waves, and the splash
+# where clouds float and how fast they drift is set in the map: pictures on its "clouds" layer
+
+# waves along the water line (see Level._build_waves)
+WAVE_LENGTH = 256                 # distance from one wave crest to the next, in pixels
+WAVE_SPEED = 38                   # how fast the waves roll right, pixels per second (a fainter line behind rolls left)
 
 # HUD
 PANEL_COLOR = (0, 20, 40, 150)    # see through backing behind HUD text (R, G, B, alpha)
