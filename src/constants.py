@@ -17,17 +17,20 @@ MAP_FILE = Path(__file__).resolve().parent.parent / "maps" / "ocean.tmj"
 ROCK_COLOR_DEEP = (34, 40, 52)        # rock color near the sea floor
 ROCK_COLOR_SHALLOW = (92, 100, 116)   # rock color near the surface
 ROCK_EDGE_COLOR = (128, 136, 150)     # outline around every rock
-VENT_GLOW_COLOR = (255, 120, 40, 170) # orange glow of volcanic vents (R, G, B, alpha: 0 = invisible, 255 = solid)
+VENT_GLOW_COLOR = (255, 120, 40, 170) # orange glow of volcanic vents (R, G, B, alpha: 0 =
+                                      # invisible, 255 = solid)
 
 # window
 
-MAXIMIZED = True                                    # start with the window maximized (False: SCREEN_WIDTH x SCREEN_HEIGHT)
+MAXIMIZED = True                                    # start with the window maximized (False:
+                                                    # SCREEN_WIDTH x SCREEN_HEIGHT)
 # Everything is laid out for this screen size. In a bigger window it's scaled up to fill it,
 # keeping its shape, so the game looks the same at any window size, just bigger
 SCREEN_WIDTH = 1280                                 # window width, in pixels
 SCREEN_HEIGHT = 720                                 # window height, in pixels
 SCREEN_TITLE = "Hungry Shark (Stage 1: Swimming)"   # text shown in the title bar
-BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: shows wherever the sky and sand don't (R, G, B)
+BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: shows wherever the sky and sand
+                                                    # don't (R, G, B)
 
 # world
 # World coordinates are in pixels with (0, 0) at bottom-left corner and
@@ -61,21 +64,28 @@ SHARK_DECELERATION = 420  # how quickly speed falls in pixels per second
 SHARK_TURN_RATE = 3.6     # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
 MOUSE_FULL_SPEED = 260    # cursor this far from the shark or farther means full speed
-PIXELS_PER_METER = 30     # How many pixels the shark has to move up or down before depth changes by 1 meter
-# PIXELS_PER_METER is set to thirty because the shark is 150 pixels and great white sharks are around 5 meters avg
+PIXELS_PER_METER = 30     # How many pixels the shark has to move up or down before depth changes by
+                          # 1 meter
+# PIXELS_PER_METER is set to thirty because the shark is 150 pixels and great white sharks are
+# around 5 meters avg
 
 # getting unstuck: when rock stops the shark and it's barely moving for a moment,
 # it backs out tail first and then turns around (see Shark.check_if_stuck)
-STUCK_TIME = 0.4          # seconds of being blocked by rock and barely moving before the shark counts as stuck
-STUCK_FRACTION = 0.2      # "barely moving": covering less than this fraction of the distance its speed should cover
+STUCK_TIME = 0.4          # seconds of being blocked by rock and barely moving before the shark
+                          # counts as stuck
+STUCK_FRACTION = 0.2      # "barely moving": covering less than this fraction of the distance its
+                          # speed should cover
 BACK_OUT_TIME = 0.3       # seconds the shark backs up tail first before it turns around
 BACK_OUT_SPEED = 200      # speed while backing out, in pixels per second
-BACK_OUT_GIVE_UP = 2.0    # if it still can't turn around after this many seconds the player gets control back
+BACK_OUT_GIVE_UP = 2.0    # if it still can't turn around after this many seconds the player gets
+                          # control back
 
 # jumping out of the water: the shark is out of the water whenever its center is above SURFACE_Y
-GRAVITY = 1100            # how quickly the shark falls once it's out of the water, in pixels per second per second
+GRAVITY = 1100            # how quickly the shark falls once it's out of the water, in pixels per
+                          # second per second
 WATER_ENTRY_DAMPING = 0.7 # hitting the water keeps this fraction of the shark's speed
-SPLASH_MIN_SPEED = 120    # crossing the surface slower than this (up or down, pixels per second) makes no splash
+SPLASH_MIN_SPEED = 120    # crossing the surface slower than this (up or down, pixels per second)
+                          # makes no splash
 SPLASH_FULL_SPEED = 650   # crossing it this fast or faster makes the biggest splash
 
 # shark hitbox for eating
@@ -98,7 +108,8 @@ SCORE_POSITION_Y = SCREEN_HEIGHT - 20
 
 # health and score
 MAX_HEALTH = 1000         # Shark's starting and max health
-KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR (cruising at 280 px/s costs about 24/s)
+KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR (cruising at 280 px/s costs
+                          # about 24/s)
 FISH_SCORE = 100          # Score achieved by eating a fish
 
 # seagulls flying over the water (see seagulls.py)
@@ -128,7 +139,8 @@ FOAM_COLOR = (230, 248, 255)      # white foam along the tops of the waves, and 
 
 # waves along the water line (see Level._build_waves)
 WAVE_LENGTH = 256                 # distance from one wave crest to the next, in pixels
-WAVE_SPEED = 38                   # how fast the waves roll right, pixels per second (a fainter line behind rolls left)
+WAVE_SPEED = 38                   # how fast the waves roll right, pixels per second (a fainter line
+                                  # behind rolls left)
 
 # HUD
 PANEL_COLOR = (0, 20, 40, 150)    # see through backing behind HUD text (R, G, B, alpha)
@@ -149,8 +161,8 @@ BAR_WIDTH = 200                   # length of the bar when full
 BAR_HEIGHT = 14                   # thickness of the bar
 
 # Bottom of the gauges (distance from top of screen)
-HEALTH_GAUGE_BOTTOM = 40           
-SPEED_GAUGE_BOTTOM = 80            
+HEALTH_GAUGE_BOTTOM = 40
+SPEED_GAUGE_BOTTOM = 80
 DEPTH_GAUGE_BOTTOM = 120
 
 # Icon image files
@@ -159,12 +171,16 @@ SPEED_ICON = "speedometer.png"
 HEALTH_ICON = "heart.webp"
 
 # Icon Image Bounds Defined
-DEPTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + 4, 20, 20)
-SPEED_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - SPEED_GAUGE_BOTTOM + 4, 20, 20)
-HEALTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - HEALTH_GAUGE_BOTTOM + 4, 20, 20)
+DEPTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + 4,
+                                      20, 20)
+SPEED_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - SPEED_GAUGE_BOTTOM + 4,
+                                      20, 20)
+HEALTH_ICON_IMAGE_BOUNDS = arcade.LBWH(PANEL_LEFT + 4, SCREEN_HEIGHT - HEALTH_GAUGE_BOTTOM + 4,
+                                       20, 20)
 
-# Controls info text and location 
-CONTROLS_TEXT = "Mouse: swim toward the cursor      WASD / Arrows: steer      Click / Space / Shift: boost      Esc: menu"
+# Controls info text and location
+CONTROLS_TEXT = ("Mouse: swim toward the cursor      WASD / Arrows: steer      "
+                 "Click / Space / Shift: boost      Esc: menu")
 CONTROLS_HEIGHT = 40             # height of the strip behind the controls text
 
 # bubbles

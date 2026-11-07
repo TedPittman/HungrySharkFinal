@@ -16,3 +16,11 @@ dependencies = [
 # The game runs as a script rather than being installed as a
 # package, so uv only needs to install the dependencies above.
 package = false
+
+[tool.pylint.design]
+# Game objects like the shark, the game screen and the sprites keep a lot of state, and
+# some classes are small data holders (a rock, a vent), so these limits fit how the game
+# is written better than pylint's defaults (7 attributes, 15 locals, 2 public methods)
+max-attributes = 30
+max-locals = 20
+min-public-methods = 0

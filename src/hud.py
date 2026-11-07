@@ -1,21 +1,31 @@
-import arcade
+"""
+The heads-up display drawn over the game: health, speed and depth gauges, the score,
+the controls strip, and the Timer behind the boost ring
+"""
+
 import math
 
-from constants import (BAR_COLOR, BAR_HEIGHT, BAR_LEFT, BAR_WIDTH, BOOST_COLOR, BOOST_SPEED, CONTROLS_HEIGHT, CONTROLS_TEXT,
-                       DEPTH_GAUGE_BOTTOM, DEPTH_ICON, DEPTH_ICON_IMAGE_BOUNDS, HEALTH_GAUGE_BOTTOM, HEALTH_ICON, HEALTH_ICON_IMAGE_BOUNDS,
-                       IMAGES, MAX_HEALTH, PANEL_COLOR, PANEL_HEIGHT, PANEL_LEFT, PANEL_WIDTH, PIXELS_PER_METER, SCORE_POSITION_X,
-                       SCORE_POSITION_Y, SCREEN_HEIGHT, SCREEN_WIDTH, SMALL_PANEL_WIDTH, SPEED_COLOR, SPEED_GAUGE_BOTTOM, SPEED_ICON,
-                       SPEED_ICON_IMAGE_BOUNDS, TEXT_COLOR, TIMER_THICKNESS)
+import arcade
+
+from constants import (BAR_COLOR, BAR_HEIGHT, BAR_LEFT, BAR_WIDTH, BOOST_COLOR, BOOST_SPEED,
+                       CONTROLS_HEIGHT, CONTROLS_TEXT, DEPTH_GAUGE_BOTTOM, DEPTH_ICON,
+                       DEPTH_ICON_IMAGE_BOUNDS, HEALTH_GAUGE_BOTTOM, HEALTH_ICON,
+                       HEALTH_ICON_IMAGE_BOUNDS, IMAGES, MAX_HEALTH, PANEL_COLOR, PANEL_HEIGHT,
+                       PANEL_LEFT, PANEL_WIDTH, PIXELS_PER_METER, SCORE_POSITION_X,
+                       SCORE_POSITION_Y, SCREEN_HEIGHT, SCREEN_WIDTH, SMALL_PANEL_WIDTH,
+                       SPEED_COLOR, SPEED_GAUGE_BOTTOM, SPEED_ICON, SPEED_ICON_IMAGE_BOUNDS,
+                       TEXT_COLOR, TIMER_THICKNESS)
 
 
 class Hud:
+    """The gauges, score and controls strip, drawn on top of the game every frame"""
     def __init__(self, shark):
         self.shark = shark
 
-        """ NOT READY YET
-        self.highscore_label = arcade.Text(f"Highscore: {0}", SCREEN_WIDTH - 100, SCREEN_HEIGHT - 40,
-                                       TEXT_COLOR, 12, bold=True, anchor_y="center")
-        """
+        # NOT READY YET
+        # self.highscore_label = arcade.Text(f"Highscore: {0}", SCREEN_WIDTH - 100,
+        #                                    SCREEN_HEIGHT - 40, TEXT_COLOR, 12, bold=True,
+        #                                    anchor_y="center")
 
         # Controls text drawn at bottom of screen
         self.controls_text = arcade.Text(CONTROLS_TEXT, SCREEN_WIDTH / 2, CONTROLS_HEIGHT / 2,
@@ -31,9 +41,12 @@ class Hud:
         # Text objects are also built once
         # each frame only the text changes
         speed_panel_top = SCREEN_HEIGHT - SPEED_GAUGE_BOTTOM + PANEL_HEIGHT
-        self.speed_tracker = arcade.Text("", BAR_LEFT + BAR_WIDTH / 2, speed_panel_top - PANEL_HEIGHT / 2 + 1,
-                                         TEXT_COLOR, 12, bold=True, anchor_x="center", anchor_y="center")
-        self.depth_label = arcade.Text("", PANEL_LEFT + 30, SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + PANEL_HEIGHT / 2 + 1,
+        self.speed_tracker = arcade.Text("", BAR_LEFT + BAR_WIDTH / 2,
+                                         speed_panel_top - PANEL_HEIGHT / 2 + 1,
+                                         TEXT_COLOR, 12, bold=True, anchor_x="center",
+                                         anchor_y="center")
+        self.depth_label = arcade.Text("", PANEL_LEFT + 30,
+                                       SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + PANEL_HEIGHT / 2 + 1,
                                        TEXT_COLOR, 12, bold=True, anchor_y="center")
         self.score_tracker = arcade.Text("", SCORE_POSITION_X, SCORE_POSITION_Y,
                                          TEXT_COLOR, 12, bold=True, anchor_y="center")
@@ -64,14 +77,16 @@ class Hud:
         panel_top = panel_bottom + PANEL_HEIGHT
 
         # Draw backing panel
-        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top, PANEL_COLOR)
+        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top,
+                                          PANEL_COLOR)
 
         # bar centered vertically in the panel
         bar_bottom = panel_bottom + (PANEL_HEIGHT - BAR_HEIGHT) / 2
         bar_top = bar_bottom + BAR_HEIGHT
 
         # faint track showing the bar's full length
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, BAR_COLOR)
+        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top,
+                                          BAR_COLOR)
 
         # How full the bar is:
         # 0 when still, 1 at top boost speed
@@ -79,7 +94,8 @@ class Hud:
         if fraction > 0:   # zero width rectangle has nothing to be drawn
             # Orange while boosting and blue otherwise
             color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
-            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top, color)
+            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction,
+                                              bar_bottom, bar_top, color)
 
         # Speed tracker is a text representation of the shark's speed
         # Update the speed tracker to reflect the shark's current speed
@@ -100,7 +116,8 @@ class Hud:
         panel_top = panel_bottom + PANEL_HEIGHT
 
         # Draw backing panel
-        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top, PANEL_COLOR)
+        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top,
+                                          PANEL_COLOR)
 
         # Update the depth label
         self.depth_label.text = str(int(self.shark.get_depth())) + " m"
@@ -120,14 +137,16 @@ class Hud:
         panel_top = panel_bottom + PANEL_HEIGHT
 
         # Draw backing panel
-        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top, PANEL_COLOR)
+        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top,
+                                          PANEL_COLOR)
 
         # bar centered vertically in the panel
         bar_bottom = panel_bottom + (PANEL_HEIGHT - BAR_HEIGHT) / 2
         bar_top = bar_bottom + BAR_HEIGHT
 
         # faint track showing the bar's full length
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top, BAR_COLOR)
+        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top,
+                                          BAR_COLOR)
 
         # How full the bar is:
         # 0 when dead (game ends), 1 at max health
@@ -135,8 +154,8 @@ class Hud:
         # and a rectangle with negative width would crash
         fraction = max(0.0, min(1.0, self.shark.health / MAX_HEALTH))
         if fraction > 0:
-            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction, bar_bottom, bar_top,
-                                              self.health_bar_color(fraction))
+            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction,
+                                              bar_bottom, bar_top, self.health_bar_color(fraction))
 
         # Draw the Health icon
         arcade.draw_texture_rect(self.health_icon, HEALTH_ICON_IMAGE_BOUNDS)
@@ -178,10 +197,9 @@ class Timer:
     def progress(self):
         """Progress is the fraction of time left on the timer"""
         if self.duration > 0:   # Avoid divide by 0
-            return self.remaining / self.duration        
-        else:
-            return 0    
-        
+            return self.remaining / self.duration
+        return 0
+
     @property
     def angle(self):
         """Returns the remaining angle in radians"""
@@ -196,23 +214,21 @@ class Timer:
         """Resets the timer to its max duration"""
         self.remaining = self.duration
 
-
     def draw(self):
         """Draws a circluar outline to act as a baground for the timer
-           and an arc outline that shows the player how much boost they 
+           and an arc outline that shows the player how much boost they
            have left in their tank"""
-        
+
         # Unsure about this
-        """ 
-        # Background circle
-        arcade.draw_circle_outline(
-            self.x, self.y, self.radius,
-            arcade.color.DARK_GRAY, border_width=TIMER_THICKNESS - 1
-        )"""
+        # # Background circle
+        # arcade.draw_circle_outline(
+        #     self.x, self.y, self.radius,
+        #     arcade.color.DARK_GRAY, border_width=TIMER_THICKNESS - 1
+        # )
 
         # Remaining timer arc
         if self.remaining > 0:
-            start_angle = 90  
+            start_angle = 90
             end_angle = start_angle - math.degrees(self.angle)
 
             arcade.draw_arc_outline(

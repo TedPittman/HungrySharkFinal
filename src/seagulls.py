@@ -25,23 +25,26 @@ class Seagull(arcade.Sprite):
         # placed: the sprite arcade made from the seagull picture in the map
         super().__init__(placed.texture, center_x=placed.center_x, center_y=placed.center_y)
         self.scale = placed.scale           # the size it was drawn at in Tiled
-        self.home = placed.position         # where it was placed, and comes back to after being eaten
+        self.home = placed.position         # where it was placed, and returns to after being eaten
         self.speed = float(placed.properties.get("speed", 90))
         distance = float(placed.properties.get("distance", 500))
 
         # the picture faces right so keep a mirrored copy for flying left
         self.pictures = (placed.texture, placed.texture.flip_left_right())
         self.direction = 1                  # 1 = flying right, -1 = flying left
-        self.age = random.uniform(0, 10)    # seconds flying started at random so they don't all bob together
+        self.age = random.uniform(0, 10)    # seconds flying, random so they don't all bob together
         self.eaten_time = 0.0               # seconds since it was eaten (see Flock)
 
-        # where it turns around: distance to either side of home or sooner if rock/object is in the way
-        # worked out once here so flying doesn't have to look for rock every frame
+        # where it turns around: distance to either side of home or sooner if rock/object is in
+        # the way. Worked out once here so flying doesn't have to look for rock every frame
         self.left_end = self._clear_flight(level, -1, distance)
         self.right_end = self._clear_flight(level, 1, distance)
 
     def _clear_flight(self, level, direction, distance):
-        """How far the seagull can fly from home in one direction (-1 left, 1 right) before its wing hits rock"""
+        """
+        How far the seagull can fly from home in one direction (-1 left, 1 right)
+        before its wing hits rock
+        """
         home_x, home_y = self.home
         wing = self.width / 2
         for step in range(0, int(distance), ROCK_CHECK_STEP):
@@ -50,7 +53,10 @@ class Seagull(arcade.Sprite):
                 return home_x + direction * step
         return home_x + direction * distance
 
+    # same arguments as arcade.Sprite.update, which pylint flags
+    # pylint: disable-next=keyword-arg-before-vararg
     def update(self, delta_time=1 / 60, *args, **kwargs):
+        """Glide along for one frame, turning around at either end of its flight"""
         self.age += delta_time
         self.center_x += self.direction * self.speed * delta_time
 
@@ -85,11 +91,13 @@ class Flock:
                 continue   # still flying
             bird.eaten_time += delta_time
             home_x, home_y = bird.home
-            on_screen = left - bird.width < home_x < right + bird.width and bottom - bird.height < home_y < top + bird.height
+            on_screen = (left - bird.width < home_x < right + bird.width
+                         and bottom - bird.height < home_y < top + bird.height)
             if bird.eaten_time >= SEAGULL_RESPAWN_TIME and not on_screen:
                 bird.eaten_time = 0.0
                 bird.position = bird.home
                 self.birds.append(bird)
 
     def draw(self):
+        """Draw the seagulls that are flying"""
         self.birds.draw()

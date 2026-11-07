@@ -34,7 +34,8 @@ import math
 import arcade
 from arcade.geometry import is_point_in_polygon
 from arcade.shape_list import (ShapeElementList, create_line_loop, create_line_strip,
-                               create_rectangle_filled_with_colors, create_triangles_filled_with_colors,
+                               create_rectangle_filled_with_colors,
+                               create_triangles_filled_with_colors,
                                create_triangles_strip_filled_with_colors)
 # earcut splits any outline into triangles
 # It comes with pyglet the library arcade is built on
@@ -43,7 +44,8 @@ from arcade.shape_list import (ShapeElementList, create_line_loop, create_line_s
 from pyglet.extlibs.earcut import earcut
 
 from constants import (BUBBLE_OFF_KILL, FOAM_COLOR, MAP_FILE, ROCK_COLOR_DEEP, ROCK_COLOR_SHALLOW,
-                       ROCK_EDGE_COLOR, SKY_HORIZON, SKY_TOP, VENT_GLOW_COLOR, WAVE_LENGTH, WAVE_SPEED, WORLD_WIDTH)
+                       ROCK_EDGE_COLOR, SKY_HORIZON, SKY_TOP, VENT_GLOW_COLOR, WAVE_LENGTH,
+                       WAVE_SPEED, WORLD_WIDTH)
 
 
 def sky_from_map():
@@ -60,9 +62,11 @@ def sky_from_map():
         if layer["name"] == "sky":
             for shape in layer.get("objects", []):
                 if shape["name"] == "sky":
-                    # Tiled measures y down from the top of the map, the game measures it up from the bottom
+                    # Tiled measures y down from the top of the map, the game measures it up from
+                    # the bottom
                     return map_height - (shape["y"] + shape["height"]), map_height - shape["y"]
-    raise ValueError(f'{MAP_FILE.name} needs a rectangle named "sky" on a layer named "sky" (it sets the water line)')
+    raise ValueError(f'{MAP_FILE.name} needs a rectangle named "sky" on a layer named "sky" '
+                     '(it sets the water line)')
 
 
 # height of the water's surface (the shark can only get above it by jumping) and the top of
@@ -76,15 +80,19 @@ SKY_BOTTOM = SURFACE_Y + 6 + 3 + WAVE_BOB
 
 
 def bounding_box(points):
-    # the smallest rectangle around the points
-    # for a rectangle drawn in Tiled, the area it covers (from its four corner points)
+    """
+    The smallest rectangle around the points
+    For a rectangle drawn in Tiled, the area it covers (from its four corner points)
+    """
     xs, ys = zip(*points)
     return arcade.LRBT(min(xs), max(xs), min(ys), max(ys))
 
 
 def rock_color(y):
-    # Rock gets darker the deeper it is: blend from the deep color at the sea floor
-    # to the shallow color at the surface
+    """
+    Rock gets darker the deeper it is: blend from the deep color at the sea floor
+    to the shallow color at the surface
+    """
     # lerp_3d blends red, green and blue together,
     # and clamp keeps the blend between 0 and 1 for rock that pokes above the water
     blend = arcade.math.clamp(y / SURFACE_Y, 0, 1)
@@ -93,20 +101,20 @@ def rock_color(y):
 
 
 class Triangle:
-    # One small triangle of a rock with its bounding box for quick collision checks
+    """One small triangle of a rock with its bounding box for quick collision checks"""
     def __init__(self, corners):
         self.corners = corners
         self.bounds = bounding_box(corners)
 
     def contains(self, x, y):
-        # True if the point (x, y) is inside this triangle
+        """True if the point (x, y) is inside this triangle"""
         # bounding box is checked first because it is cheaper than the
         # full point-in-triangle test and most points fail straight away
         return self.bounds.point_in_rect((x, y)) and is_point_in_polygon(x, y, self.corners)
 
 
 class Rock:
-    # One rock outline from the map
+    """One rock outline from the map"""
     def __init__(self, points):
         self.points = points
         # bounding box: the smallest rectangle around the rock, a cheap first test for collisions
@@ -124,7 +132,7 @@ class Rock:
 
 
 class Vent:
-    # A volcanic vent: a rectangle on the map that blows bubbles and pushes the shark up
+    """A volcanic vent: a rectangle on the map that blows bubbles and pushes the shark up"""
     def __init__(self, tiled_object):
         # the rectangle the vent covers
         self.area = bounding_box(tiled_object.shape)
@@ -139,10 +147,12 @@ class Vent:
         # bubbles and the glow come out of the middle of the bottom edge
         self.mouth_x = self.area.center.x
         self.mouth_y = self.area.bottom
-        self.bubble_timer = 0.0   # counts up in fractions of a bubble; a whole number means release that many
+        # counts up in fractions of a bubble; a whole number means release that many
+        self.bubble_timer = 0.0
 
 
 class Level:
+    """Everything from the Tiled map: rock, props, vents, sky, clouds, waves and spawn points"""
     def __init__(self):
         # arcade reads the Tiled file and converts every position to game
         # coordinates (y grows upward), so no conversion is needed here
@@ -170,8 +180,10 @@ class Level:
         self.time = 0.0   # seconds since the level started, for rolling the waves
 
     def spawn_point(self, name, default):
-        # position of a named point in the spawns layer,
-        # or default if the map doesn't have one with that name
+        """
+        Position of a named point in the spawns layer,
+        or default if the map doesn't have one with that name
+        """
         return self.spawns.get(name, default)
 
     # building the drawings
@@ -201,7 +213,8 @@ class Level:
         # each corner gets its own color and they blend
         # corners order: bottom-left, bottom-right, top-right, top-left
         shapes = ShapeElementList()
-        corners = [(0, SKY_BOTTOM), (WORLD_WIDTH, SKY_BOTTOM), (WORLD_WIDTH, WORLD_HEIGHT), (0, WORLD_HEIGHT)]
+        corners = [(0, SKY_BOTTOM), (WORLD_WIDTH, SKY_BOTTOM),
+                   (WORLD_WIDTH, WORLD_HEIGHT), (0, WORLD_HEIGHT)]
         colors = [SKY_HORIZON + (255,)] * 2 + [SKY_TOP + (255,)] * 2
         shapes.append(create_rectangle_filled_with_colors(corners, colors))
         return shapes
@@ -210,7 +223,8 @@ class Level:
     @staticmethod
     def _build_waves():
         # waters surface: a wave line with white foam along it and sky color filled in above it
-        # so the sky's straight bottom edge looks wavy, plus a fainter foam line a little lower behind it
+        # so the sky's straight bottom edge looks wavy, plus a fainter foam line a little lower
+        # behind it
         # Returns [(shapes, speed)]: each slides sideways at its speed (update())
         def wave_line(phase, drop):
             # two sine waves, one twice as fast, make it less regular
@@ -228,9 +242,11 @@ class Level:
         front = ShapeElementList()
         line = wave_line(phase=0.0, drop=0)
         # the sky color above the wave: a strip of triangles zig-zagging between each point on the
-        # wave and the point above it (reaching WAVE_BOB past the sky so it still overlaps when it bobs down)
+        # wave and the point above it (reaching WAVE_BOB past the sky so it still overlaps when it
+        # bobs down)
         strip = [corner for x, y in line for corner in ((x, y), (x, SKY_BOTTOM + WAVE_BOB))]
-        front.append(create_triangles_strip_filled_with_colors(strip, [SKY_HORIZON + (255,)] * len(strip)))
+        sky_colors = [SKY_HORIZON + (255,)] * len(strip)
+        front.append(create_triangles_strip_filled_with_colors(strip, sky_colors))
         front.append(create_line_strip(line, FOAM_COLOR, 3))
         # the back line rolls left, the front one right
         return [(back, -WAVE_SPEED * 0.6), (front, WAVE_SPEED)]
@@ -243,7 +259,8 @@ class Level:
         triangles, corners = [], []
         for rock in self.rocks:
             if rock.bounds.overlaps(area):
-                triangles += [triangle for triangle in rock.triangles if triangle.bounds.overlaps(area)]
+                triangles += [triangle for triangle in rock.triangles
+                              if triangle.bounds.overlaps(area)]
                 corners += [point for point in rock.points if area.point_in_rect(point)]
         return triangles, corners
 
@@ -324,21 +341,31 @@ class Level:
     # moving parts
 
     def update(self, delta_time, shark, bubbles, view):
-        # roll the waves, drift the clouds, blow bubbles out of the vents and push the shark if it's inside one
+        """
+        Roll the waves, drift the clouds, blow bubbles out of the vents
+        and push the shark if it's inside one
+        """
         self.time += delta_time
+        self._roll_waves()
+        self._drift_clouds(delta_time)
+        self._run_vents(delta_time, shark, bubbles, view)
 
+    def _roll_waves(self):
         # every wave slides along by its speed and the whole surface rises and falls a little
-        # sliding by a whole WAVE_LENGTH looks the same as not sliding, so % WAVE_LENGTH keeps it in place
+        # sliding by a whole WAVE_LENGTH looks the same as not sliding, so % WAVE_LENGTH keeps it in
+        # place
         bob = math.sin(self.time * 1.1) * WAVE_BOB
         for shapes, speed in self.waves:
             shapes.position = ((self.time * speed) % WAVE_LENGTH, bob)
 
+    def _drift_clouds(self, delta_time):
         # clouds drift right at the speed set on each in Tiled, and come back around from the left
         for cloud in self.clouds:
             cloud.center_x += cloud.properties.get("speed", 12) * delta_time
             if cloud.left > WORLD_WIDTH:
                 cloud.right = 0
 
+    def _run_vents(self, delta_time, shark, bubbles, view):
         # BubbleField deletes bubbles more than BUBBLE_OFF_KILL pixels off screen, so only
         # release them from vents whose mouth is inside the screen grown by that much
         left, right, bottom, top = view
@@ -363,24 +390,25 @@ class Level:
     # drawing
 
     def draw_sky(self):
-        # the sky and its clouds, behind everything
+        """The sky and its clouds, behind everything"""
         self.sky.draw()
         self.clouds.draw()
 
     def draw_waves(self):
-        # the waves along the water line, in front of the sky's bottom edge
+        """The waves along the water line, in front of the sky's bottom edge"""
         for shapes, _ in self.waves:
             shapes.draw()
 
     def draw_rock(self):
+        """The caves and rocks"""
         self.rock_shapes.draw()
 
     def draw_props(self):
+        """The seaweed and rocks placed on the props layer"""
         self.props.draw()
 
     def draw_vents(self):
-        # orange oval at each vent mouth
-        # as wide as the vent and half as tall
+        """An orange oval at each vent mouth, as wide as the vent and half as tall"""
         for vent in self.vents:
-            arcade.draw_ellipse_filled(vent.mouth_x, vent.mouth_y, vent.area.width, vent.area.width / 2,
-                                       VENT_GLOW_COLOR)
+            arcade.draw_ellipse_filled(vent.mouth_x, vent.mouth_y, vent.area.width,
+                                       vent.area.width / 2, VENT_GLOW_COLOR)

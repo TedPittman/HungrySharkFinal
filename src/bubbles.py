@@ -7,20 +7,24 @@ import math
 import random
 import arcade
 from PIL import Image, ImageDraw
-from constants import (BUBBLE_OFF_KILL, BUBBLE_FADE_IN, BUBBLE_MAX, BUBBLE_MAX_RISE, BUBBLE_MAX_SIZE,
-                       BUBBLE_MIN_RISE, BUBBLE_MIN_SIZE, BUBBLE_SPAWN_RATE, BUBBLE_SWAY, FLOOR_Y)
+from constants import (BUBBLE_OFF_KILL, BUBBLE_FADE_IN, BUBBLE_MAX, BUBBLE_MAX_RISE,
+                       BUBBLE_MAX_SIZE, BUBBLE_MIN_RISE, BUBBLE_MIN_SIZE, BUBBLE_SPAWN_RATE,
+                       BUBBLE_SWAY, FLOOR_Y)
 from level import SURFACE_Y   # the water line, from the map
 
 
 def make_bubble_texture(size=64):
+    """see through bubble picture, pale circle with a bright rim and a shine"""
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    draw.ellipse((2, 2, size - 3, size - 3), fill=(200, 235, 255, 50), outline=(235, 248, 255, 230), width=3)
+    draw.ellipse((2, 2, size - 3, size - 3), fill=(200, 235, 255, 50),
+                 outline=(235, 248, 255, 230), width=3)
     draw.ellipse((size * 0.25, size * 0.20, size * 0.40, size * 0.32), fill=(255, 255, 255, 200))
     return arcade.Texture(image)
 
 
 class Bubble(arcade.Sprite):
+    """One bubble rising and swaying fading in when it appears"""
     def __init__(self, texture, x, y, diameter):
         super().__init__(texture, center_x=x, center_y=y)
         self.scale = diameter / texture.width
@@ -37,7 +41,10 @@ class Bubble(arcade.Sprite):
         self.age = 0.0
         self.alpha = 0
 
+    # same arguments as arcade.Sprite.update, which pylint flags
+    # pylint: disable-next=keyword-arg-before-vararg
     def update(self, delta_time=1 / 60, *args, **kwargs):
+        """Rise, sway and fade in for one frame"""
         self.age += delta_time
         self.center_y += self.rise_speed * delta_time
         # The bubbles will sway in a sin wave
@@ -77,9 +84,11 @@ class BubbleField:
         """Release count bubbles at x, y"""
         for _ in range(count):
             diameter = random.uniform(BUBBLE_MIN_SIZE, BUBBLE_MIN_SIZE * 1.8)
-            self._spawn(x + random.uniform(area * -1, area), y + random.uniform(area * -1, area), diameter)
+            self._spawn(x + random.uniform(area * -1, area), y + random.uniform(area * -1, area),
+                        diameter)
 
     def update(self, delta_time, view):
+        """Release new bubbles, move them all, and pop ones at the surface or far off screen"""
         left, right, bottom, top = view
 
         # spawn bubbles at a steady rate
@@ -91,7 +100,8 @@ class BubbleField:
                 self._spawn_in_view(view)
 
         # pop bubbles out of view
-        for bubble in list(self.bubbles):  # the list is copied because items are removed during the loop
+        # the list is copied because items are removed during the loop
+        for bubble in list(self.bubbles):
             bubble.update(delta_time)
             radius = bubble.width / 2
             at_surface = bubble.center_y + radius >= SURFACE_Y
@@ -103,4 +113,5 @@ class BubbleField:
                 bubble.remove_from_sprite_lists()
 
     def draw(self):
+        """Draw every bubble"""
         self.bubbles.draw()
