@@ -93,6 +93,7 @@ class Shark(arcade.Sprite):
         self.wants_boost = boost
 
     def eat(self, fish_list):
+        """Check for collisions with hit box and fish, eat fish"""
         # sync the eat hit box with current angle and position
         self.eat_hit_box.position = self.position
         self.eat_hit_box.angle = self.angle

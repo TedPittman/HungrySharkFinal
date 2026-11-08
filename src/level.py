@@ -161,56 +161,64 @@ class Level:
         #    Moving the corner the opposite way is the same as moving the outline and cheaper
         return any(is_point_in_polygon(x - shift_x, y - shift_y, outline) for x, y in corners)
 
-    def keep_shark_out_of_rock(self, shark):
+    def keep_out_of_rock(self, sprite):
         """
-        Undo whatever part of this frame's turn or move would put the shark into rock
+        Undo whatever part of this frame's turn or move would put the sprite (shark or fish) into rock
 
-        uses the shark's hit box an outline traced around its picture
-        so no part of the shark can go inside rock
-            1. If this frame's turn would swing the shark into rock the turn is undone
+        uses the sprite's hit box an outline traced around its picture
+        so no part of it can go inside rock
+            1. If this frame's turn would swing the sprite into rock the turn is undone
             2. The move is tried in full, then only its sideways part, then only its
                up/down part, and the first one that's clear of rock is kept
-               keeping just one direction lets the shark slide along edges instead
+               keeping just one direction lets it slide along edges instead
                of stopping
-               If none are clear the shark stays where it was
+               If none are clear the sprite stays where it was
+
+        The sprite needs: previous (x, y, heading, facing_left) saved at the start of its
+        update, heading, facing_left and face_heading()
+        Returns True if rock blocked any part of the turn or move
         """
-        old_x, old_y, old_heading, old_facing_left = shark.previous
-        new_x, new_y = shark.center_x, shark.center_y
-        new_heading, new_facing_left = shark.heading, shark.facing_left
+        old_x, old_y, old_heading, old_facing_left = sprite.previous
+        new_x, new_y = sprite.center_x, sprite.center_y
+        new_heading, new_facing_left = sprite.heading, sprite.facing_left
         move_x, move_y = new_x - old_x, new_y - old_y
+        blocked = False
 
-        # go back to where the shark was keeping this frame's turn and test from there
-        shark.center_x, shark.center_y = old_x, old_y
-        outline = shark.hit_box.get_adjusted_points()
+        # go back to where the sprite was keeping this frame's turn and test from there
+        sprite.center_x, sprite.center_y = old_x, old_y
+        outline = sprite.hit_box.get_adjusted_points()
 
-        # Gather the rock near everything the shark could touch this frame once, instead of
-        # searching the whole map on every check below: a circle around the shark big enough
+        # Gather the rock near everything the sprite could touch this frame once, instead of
+        # searching the whole map on every check below: a circle around the sprite big enough
         # for any turn (out to its furthest outline point) stretched to cover the move
         radius = max(math.dist(point, (old_x, old_y)) for point in outline)
         reach = arcade.LRBT(old_x - radius + min(move_x, 0), old_x + radius + max(move_x, 0),
                             old_y - radius + min(move_y, 0), old_y + radius + max(move_y, 0))
         near = self._rock_near(reach)
 
-        # 1. if this frame's turn swung the shark into rock undo the turn
+        # 1. if this frame's turn swung the sprite into rock undo the turn
         if self._overlaps(outline, *near):
-            shark.heading, shark.facing_left = old_heading, old_facing_left
-            shark.face_heading()   # turn the picture, and its hit box, back to last frame's
-            outline = shark.hit_box.get_adjusted_points()
+            sprite.heading, sprite.facing_left = old_heading, old_facing_left
+            sprite.face_heading()   # turn the picture, and its hit box, back to last frame's
+            outline = sprite.hit_box.get_adjusted_points()
             if self._overlaps(outline, *near):
                 # It was already inside rock last frame (e.g. shark_start was
-                # set inside a rock in Tiled)
+                # set inside a rock in Tiled, or a fish spawned in one)
                 # Don't block anything so it can swim back out
-                shark.heading, shark.facing_left = new_heading, new_facing_left
-                shark.face_heading()
-                shark.center_x, shark.center_y = new_x, new_y
-                return
+                sprite.heading, sprite.facing_left = new_heading, new_facing_left
+                sprite.face_heading()
+                sprite.center_x, sprite.center_y = new_x, new_y
+                return False
+            blocked = True
 
         # 2. try the full move, then only the sideways part, then only the up/down part
         for dx, dy in ((move_x, move_y), (move_x, 0), (0, move_y)):
             if not self._overlaps(outline, *near, dx, dy):
-                shark.center_x, shark.center_y = old_x + dx, old_y + dy
-                return
-        # nothing was clear: the shark stays where it was last frame (it was put back there above)
+                sprite.center_x, sprite.center_y = old_x + dx, old_y + dy
+                # only the full move counts as not blocked
+                return blocked or (dx, dy) != (move_x, move_y)
+        # nothing was clear: the sprite stays where it was last frame (it was put back there above)
+        return True
 
     # vents
 

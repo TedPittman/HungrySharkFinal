@@ -4,9 +4,9 @@ generic fish class has random pathing
 import math
 import random
 import arcade
-from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED, 
+from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED, FISH_FLEE_SPEED,
                        FISH_ACCELERATION, FISH_DECELERATION, WORLD_WIDTH, FISH_TURN_RATE,
-                       SURFACE_Y, FLOOR_Y, FISH_PATH)
+                       SURFACE_Y, FLOOR_Y, FISH_PATH, FISH_ESCAPE_RADIUS, FISH_FLEE_DISTANCE, FISH_FLEE_SPREAD)
 
 def angle_difference(a, b):
     """
@@ -20,7 +20,9 @@ def angle_difference(a, b):
 
 class Fish(arcade.Sprite):
     def __init__(self, x, y):
-        picture = arcade.load_texture(IMAGES / FISH_1_IMAGE)
+
+        picture = arcade.texture.default_texture_cache.load_or_get_texture(
+                    IMAGES / FISH_1_IMAGE)
 
         facing_right = picture.flip_left_right() if FISH_1_IMAGE_FACES_LEFT else picture
         super().__init__(facing_right, center_x=x, center_y=y)
@@ -36,9 +38,14 @@ class Fish(arcade.Sprite):
         self.origin_y = y
         self.cur_path = -1          # no previous point yet
         self.target_angle = None
+        self.fleeing = False        # True while swimming to a flee point picked by escape()
         self.pick_path(FISH_PATH, self.cur_path)
 
         self.trail = [(x, y)]       # saving this for the show_hit_boxes_and_path_lines()
+
+        # position, heading and picture direction at the start of the latest update,
+        # so the level can undo a move or turn that went into rock
+        self.previous = (x, y, self.heading, self.facing_left)
 
     def pick_path(self, FISH_PATH, cur_path):
         """Pick a random point in FISH_PATH for fish to go to"""
@@ -49,8 +56,15 @@ class Fish(arcade.Sprite):
         self.path_x = self.origin_x + FISH_PATH[self.cur_path][0] # x coordinate of new path
         self.path_y = self.origin_y + FISH_PATH[self.cur_path][1] # y coordinate of new path
 
-    def update(self, delta_time=1 / 60, *args, **kwargs):
+    def update(self, delta_time, shark):
         """Move the Fish one frame, delta_time is seconds since last frame"""
+        # Remember where the fish was before this frame's move and turn
+        # the level uses it to stop the fish at the edge of rock
+        self.previous = (self.center_x, self.center_y, self.heading, self.facing_left)
+
+        # swim away if the shark is too close
+        if self.check_distance(shark):
+            self._escape(shark)
 
         self.target_angle = math.atan2(self.path_y - self.center_y, # calculate angle between fish and path coordinate
                                        self.path_x - self.center_x)
@@ -83,13 +97,48 @@ class Fish(arcade.Sprite):
         self._keep_in_bounds()
 
         # 5. point the picture the way the shark is heading
-        self._face_heading()
+        self.face_heading()
 
         # 6. If fish is in bounds of fish path pick a new path
         arrived = math.hypot(self.path_x - self.center_x,
                              self.path_y - self.center_y) < 10
         if arrived:
+            if self.fleeing:
+                # escaped: settle here so the normal path doesn't lead back toward the shark
+                self.fleeing = False
+                self.speed = FISH_IDLE_SPEED
+                self.origin_x, self.origin_y = self.center_x, self.center_y
             self.pick_path(FISH_PATH, self.cur_path)
+
+    def check_distance(self, shark):
+        """True if the shark is within FISH_ESCAPE_RADIUS pixels of the fish (center to center)"""
+        return math.dist(self.position, shark.position) < FISH_ESCAPE_RADIUS
+
+    def _escape(self, shark):
+        """Fish will swim away from shark if he gets too close"""
+        # already fleeing to a point keep going there instead of picking a new one every frame
+        if self.fleeing:
+            return
+
+        # direction from the shark to the fish
+        direction_away = math.atan2(self.center_y - shark.center_y, self.center_x - shark.center_x)
+        self.speed = FISH_FLEE_SPEED
+
+        # if the shark is pointed at the fish (within 90 degrees either way) flee the way the shark is
+        # heading so the fish runs out ahead of it instead of turning back past it,
+        # otherwise just swim straight away from the shark
+        if abs(angle_difference(shark.heading, direction_away)) < math.pi / 2:
+            flee_angle = shark.heading
+        else:
+            flee_angle = direction_away
+
+        # random spread so every fish doesn't flee in exactly the same line
+        flee_angle += random.uniform(-FISH_FLEE_SPREAD, FISH_FLEE_SPREAD)
+
+        # new target FISH_FLEE_DISTANCE pixels away in that direction
+        self.path_x = self.center_x + math.cos(flee_angle) * FISH_FLEE_DISTANCE
+        self.path_y = self.center_y + math.sin(flee_angle) * FISH_FLEE_DISTANCE
+        self.fleeing = True
 
     def _keep_in_bounds(self):
         """Push the fish back inside the world if it swam past an edge"""
@@ -107,6 +156,7 @@ class Fish(arcade.Sprite):
         highest_point = self.center_y + reach
         if highest_point > SURFACE_Y:
             self.center_y -= highest_point - SURFACE_Y
+            self.path_y -= 100
 
         # Sea floor: lift the shark straight up if any part of it dips into the sand
         # in both cases the heading is untouched so the shark skims
@@ -114,8 +164,16 @@ class Fish(arcade.Sprite):
         lowest_point = self.center_y - reach
         if lowest_point < FLOOR_Y:
             self.center_y += FLOOR_Y - lowest_point
+            self.path_y += 100
 
-    def _face_heading(self):
+    def hit_rock(self):
+        """The level stopped the fish at rock: pick a new point to swim to instead of pushing into the wall"""
+        if self.fleeing:
+            self.fleeing = False   # stop fleeing here, the rock is in the way
+            self.origin_x, self.origin_y = self.center_x, self.center_y
+        self.pick_path(FISH_PATH, self.cur_path)
+
+    def face_heading(self):
         """Pick the right picture and rotate it to match the heading"""
         # cos(heading) is positive when moving right and negative when moving left
         horizontal = math.cos(self.heading)

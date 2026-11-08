@@ -3,6 +3,7 @@ Tuning values
 
 """
 
+import math
 from pathlib import Path
 import arcade
 
@@ -88,7 +89,8 @@ FISH_SCORE = 100          # Score achieved by eating a fish
 
 # fish movement
 FISH_LENGTH = 50
-FISH_IDLE_SPEED = 50
+FISH_IDLE_SPEED = 75
+FISH_FLEE_SPEED = 200
 FISH_TURN_RATE= 8.0
 FISH_ACCELERATION = 200
 FISH_DECELERATION = 100
@@ -96,6 +98,10 @@ FISH_DECELERATION = 100
 # fish pathing
 FISH_PATH = [(-150, 25), (150, 25),
              (-150, -25), (150, -25)]
+
+FISH_ESCAPE_RADIUS = 300               # Radius for when fish will try to escape shark
+FISH_FLEE_DISTANCE = 300               # how far away the fish's flee point is
+FISH_FLEE_SPREAD = math.radians(25)    # spread of angle the fish will flee
 
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark

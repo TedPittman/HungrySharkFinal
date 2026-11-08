@@ -26,7 +26,7 @@ from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MAXIMIZED, MO
                        SURFACE_Y, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH)
 
 from shark import Shark
-from fish import Fish
+from fish_spawning import FISH_COUNT, new_fish, spawn_fish
 from hud import Hud
 from bubbles import BubbleField
 from level import Level
@@ -120,14 +120,8 @@ class GameView(arcade.View):
 
         self.hud = Hud(self.shark)          # Create instance game HUD class
 
-        self.fish_list = arcade.SpriteList()
-
-        # spawn first test fish
-        self.fish1 = Fish(self.shark.center_x + 500, self.shark.center_y)
-        self.fish_list.append(self.fish1)
-        # another test fish
-        self.fish2 = Fish(self.shark.center_x - 500, self.shark.center_y)
-        self.fish_list.append(self.fish2)
+        # fish at random points inside the map's fish_spawn area
+        self.fish_list = spawn_fish(self.level, self.shark)
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
@@ -231,9 +225,17 @@ class GameView(arcade.View):
         self.shark.update(delta_time)             # let the shark turn and move
         # vents push the shark, then undo any part of the move or turn that went into rock
         self.level.update(delta_time, self.shark, self.bubbles, self.view_bounds())
-        self.level.keep_shark_out_of_rock(self.shark)
+        self.level.keep_out_of_rock(self.shark)
+
         for fish in self.fish_list:               # update every fish
-            fish.update(delta_time)
+            fish.update(delta_time, self.shark)
+            if self.level.keep_out_of_rock(fish):  # undo any move into rock
+                fish.hit_rock()                    # and swim somewhere else
+
+        # replace eaten fish so there are always FISH_COUNT in the ocean
+        while len(self.fish_list) < FISH_COUNT:
+            self.fish_list.append(new_fish(self.level, self.shark))
+            
         self.follow_shark(delta_time)             # move the camera after it
         self.bubbles.update(delta_time, self.view_bounds())
 
