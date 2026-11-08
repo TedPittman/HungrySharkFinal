@@ -128,6 +128,11 @@ FISH_DECELERATION = 100
 FISH_PATH = [(-150, 25), (150, 25),
              (-150, -25), (150, -25)]
 
+# mines (placed on the "mines" layer in Tiled)
+MINE_IMAGE = "mine.png"   # picture in the images folder
+MINE_WIDTH = 60           # how wide a mine appears on screen in pixels
+MINE_DAMAGE = 200         # health lost when the shark touches one
+
 # camera
 CAMERA_SMOOTHING = 6.0    # how quickly camera catches up to the shark
 

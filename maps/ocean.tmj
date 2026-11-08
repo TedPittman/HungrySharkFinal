@@ -27,7 +27,7 @@
          "visible":true,
          "x":0,
          "y":0
-        },
+        }, 
         {
          "color":"#8fd3ff",
          "draworder":"topdown",
@@ -51,7 +51,7 @@
          "visible":true,
          "x":0,
          "y":0
-        },
+        }, 
         {
          "color":"#ffffff",
          "draworder":"topdown",
@@ -2127,7 +2127,7 @@
          "visible":true,
          "x":0,
          "y":0
-        },
+        }, 
         {
          "color":"#f2f2f2",
          "draworder":"topdown",
@@ -2379,9 +2379,98 @@
          "visible":true,
          "x":0,
          "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "id":9,
+         "name":"mines",
+         "objects":[
+                {
+                 "height":0,
+                 "id":85,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":3782.85714285714,
+                 "y":1085.71428571429
+                }, 
+                {
+                 "height":0,
+                 "id":86,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":3548.57142857143,
+                 "y":860
+                }, 
+                {
+                 "height":0,
+                 "id":87,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":3962.85714285714,
+                 "y":788.571428571429
+                }, 
+                {
+                 "height":0,
+                 "id":88,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":3525.71428571429,
+                 "y":1202.85714285714
+                }, 
+                {
+                 "height":0,
+                 "id":89,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":3754.28571428571,
+                 "y":705.714285714286
+                }, 
+                {
+                 "height":0,
+                 "id":90,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":4134.28571428571,
+                 "y":1220
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
         }],
- "nextlayerid":9,
- "nextobjectid":85,
+ "nextlayerid":10,
+ "nextobjectid":91,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

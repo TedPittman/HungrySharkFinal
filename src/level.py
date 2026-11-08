@@ -40,12 +40,12 @@ from arcade.shape_list import (ShapeElementList, create_line_loop, create_line_s
 # earcut splits any outline into triangles
 # It comes with pyglet the library arcade is built on
 # pyglet uses it to fill its own polygons
-# arcade has a similar earclip function but it fills some concave shapes wrong
+# arcade has a similar earclip function, but it fills some concave shapes wrong
 from pyglet.extlibs.earcut import earcut
-
+from static_objects import Mine, check_contacts
 from constants import (BUBBLE_OFF_KILL, FOAM_COLOR, MAP_FILE, ROCK_COLOR_DEEP, ROCK_COLOR_SHALLOW,
                        ROCK_EDGE_COLOR, SKY_HORIZON, SKY_TOP, VENT_GLOW_COLOR, WAVE_LENGTH,
-                       WAVE_SPEED, WORLD_WIDTH)
+                       WAVE_SPEED, WORLD_WIDTH, MINE_DAMAGE, MINE_WIDTH)
 
 
 def sky_from_map():
@@ -164,6 +164,11 @@ class Level:
         # pictures placed on the props layer come in as ready-made sprites
         self.props = tile_map.sprite_lists.get("props", arcade.SpriteList())
 
+        # mines
+        self.static_objects = arcade.SpriteList()
+        for obj in objects.get("mines", []):
+            self.static_objects.append(self._make_mine(obj))
+
         # named points from the spawns layer, e.g. {"shark_start": (4480, 1300)}
         self.spawns = {obj.name: obj.shape for obj in objects.get("spawns", [])}
 
@@ -187,6 +192,16 @@ class Level:
         return self.spawns.get(name, default)
 
     # building the drawings
+
+    @staticmethod
+    def _make_mine(tiled_object):
+        shape = tiled_object.shape
+        if isinstance(shape[0], (tuple, list)):
+            xs, ys = zip(*shape)
+            x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        else:
+            x, y = shape
+        return Mine(x, y, MINE_WIDTH, MINE_DAMAGE)
 
     def _build_rock_shapes(self):
         # fill every rock outline and give it an edge
@@ -345,6 +360,8 @@ class Level:
         Roll the waves, drift the clouds, blow bubbles out of the vents
         and push the shark if it's inside one
         """
+        # mine collisions
+        check_contacts(shark, self.static_objects, delta_time)
         self.time += delta_time
         self._roll_waves()
         self._drift_clouds(delta_time)
@@ -406,6 +423,10 @@ class Level:
     def draw_props(self):
         """The seaweed and rocks placed on the props layer"""
         self.props.draw()
+
+    def draw_static_objects(self):
+        """The mines"""
+        self.static_objects.draw()
 
     def draw_vents(self):
         """An orange oval at each vent mouth, as wide as the vent and half as tall"""

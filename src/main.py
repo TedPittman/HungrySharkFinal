@@ -240,7 +240,7 @@ class GameView(arcade.View):
         self.bubbles.update(delta_time, self.view_bounds())
 
         self.shark.eat(self.fish_list)      # constantly checks for collision between shark and
-                                            # fish_list
+        # fish_list
         # seagulls fly above the water, so they can only be caught with the shark up near the
         # surface
         if self.shark.center_y > SURFACE_Y - SHARK_LENGTH:
@@ -323,6 +323,7 @@ class GameView(arcade.View):
         self.sea_floor.draw()      # sand at the bottom, covering the bottom edge of the rock
         self.level.draw_props()    # seaweed and rocks placed in the map
         self.level.draw_vents()    # glow of the volcanic vents
+        self.level.draw_static_objects()  # all static objects
         self.seagulls.draw()       # seagulls in the sky (behind the shark so it can leap past them)
         for splash in self.splashes:
             splash.draw()          # spray where the shark broke the surface
