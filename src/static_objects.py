@@ -7,7 +7,7 @@ as well as functions to be overridden that do something on collision
 
 import arcade
 
-from constants import IMAGES
+from constants import IMAGES, MINE_DAMAGE, MINE_IMAGE, MINE_WIDTH
 
 
 class StaticObject(arcade.Sprite):
@@ -47,23 +47,11 @@ def check_contacts(shark, static_objects, delta_time):
 
 class Mine(StaticObject):
     """Hurts the shark once on touch, then disappears"""
-    DAMAGE = 200
+
+    def __init__(self, x, y, width=MINE_WIDTH, damage=MINE_DAMAGE):
+        super().__init__(MINE_IMAGE, x, y, width)
+        self.damage = damage
 
     def on_enter(self, shark):
-        shark.update_health(-self.DAMAGE)
+        shark.update_health(-self.damage)
         self.remove_from_sprite_lists()
-
-
-# Hooking it into main.py (GameView):
-#
-#   from static_objects import Mine
-#
-#   __init__:
-#       self.static_objects = arcade.SpriteList()
-#       self.static_objects.append(SeaMine("mine.png", self.shark.center_x + 300, self.shark.center_y, 60))
-#
-#   on_update (after self.shark.eat(...)):
-#       check_contacts(self.shark, self.static_objects, delta_time)
-#
-#   on_draw (before self.shark_list.draw()):
-#       self.static_objects.draw()

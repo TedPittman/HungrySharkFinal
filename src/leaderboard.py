@@ -35,15 +35,17 @@ class Request:
     def _run(self, job, *args):
         try:
             self.rows, self.note = job(*args)
-        except Exception as error:
+        # any problem at all has to be caught, so done still gets set and the screen stops waiting
+        except Exception as error:  # pylint: disable=broad-exception-caught
             self.note = f"Leaderboard problem: {error}"
         self.done = True    # set last so rows and note are ready when the screen sees it
 
 
 class Leaderboard:
+    """Saves and loads the best scores, online when it can and in leaderboard.json when not"""
     def __init__(self):
         self.database = None        # the online database once connected
-        self.tried_online = False   # True after the first connection attempt, so a failure isn't retried every time
+        self.tried_online = False   # True once it's tried connecting, so a failure isn't retried
         # only one save or load at a time so loading right after saving always sees the new score
         self.lock = threading.Lock()
 
@@ -68,7 +70,8 @@ class Leaderboard:
                     database.update_user_stats(user, score, time_alive, distance, fish_eaten)
                     database.record_game(user, score, time_alive, distance, fish_eaten)
                     return self._top_online(database), ONLINE_NOTE
-                except Exception as error:   # no internet or permissions: fallback to local file
+                # no internet, permissions, or any other database error: fall back to the local file
+                except Exception as error:  # pylint: disable=broad-exception-caught
                     print("Couldn't save to the online leaderboard:", error)
 
             # keep each name's best score only
@@ -83,7 +86,8 @@ class Leaderboard:
             if database:
                 try:
                     return self._top_online(database), ONLINE_NOTE
-                except Exception as error:
+                # any database error: fall back to the local file
+                except Exception as error:  # pylint: disable=broad-exception-caught
                     print("Couldn't load the online leaderboard:", error)
             return self._top_local(self._read_file()), self._local_note()
 
@@ -94,9 +98,10 @@ class Leaderboard:
             try:
                 # imported here instead of at the top because the Firebase libraries
                 # take a few seconds to load and only games with the key need them
-                from database import Firebase
+                from database import Firebase  # pylint: disable=import-outside-toplevel
                 self.database = Firebase()
-            except Exception as error:
+            # a bad key, no internet, or anything else: play on with the local file
+            except Exception as error:  # pylint: disable=broad-exception-caught
                 print("Couldn't connect to the online leaderboard:", error)
         return self.database
 
