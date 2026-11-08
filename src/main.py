@@ -18,18 +18,21 @@ The menus are in menus.py and scores saved by leaderboard.py
 """
 
 import math
+import random
 import arcade   # window, sprites, camera, input, text
-from arcade.shape_list import ShapeElementList, create_line, create_rectangle_filled_with_colors
+from arcade.particles import EmitBurst, Emitter, FadeParticle
 
-from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED,
-                       SAND_ROWS, SCREEN_HEIGHT, SCREEN_TITLE, SCREEN_WIDTH, SKY_HORIZON, SKY_TOP, SURFACE_LINE,
-                       SURFACE_Y, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH)
+from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, FOAM_COLOR, GRAVITY, IMAGES, MAXIMIZED,
+                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, SCREEN_TITLE,
+                       SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED, TILE_SIZE,
+                       WORLD_WIDTH)
 
 from shark import Shark
 from fish_spawning import FISH_COUNT, new_fish, spawn_fish
+from seagulls import Flock
 from hud import Hud
 from bubbles import BubbleField
-from level import Level
+from level import SURFACE_Y, WORLD_HEIGHT, Level   # the map, and its water line and top
 from leaderboard import Leaderboard
 from menus import GameOverView, LeaderboardView, MenuView
 
@@ -44,13 +47,22 @@ BOOST_KEYS = {arcade.key.SPACE, arcade.key.LSHIFT, arcade.key.RSHIFT}
 # steering key, pressing any of them take back control from the mouse
 STEER_KEYS = LEFT_KEYS | RIGHT_KEYS | UP_KEYS | DOWN_KEYS
 
+# a soft white dot, arcade's built-in picture for the drops of a splash (see GameView.splash)
+SPRAY = arcade.make_soft_circle_texture(24, FOAM_COLOR)
+
+
+def fall(drop):
+    """Gravity on a drop of spray: arcade calls this every update, about every 1/60 of a second"""
+    drop.change_y -= GRAVITY / 60 / 60
+
 
 def build_sea_floor():
     """Lay rows of sand tiles along the bottom of the world using the two sand textures"""
     # Load each tile picture once
     # Every sprite below shares these two textures
     top_tile = arcade.load_texture(IMAGES / "terrain_sand_top_a.png")   # sand with a wavy top edge
-    fill_tile = arcade.load_texture(IMAGES / "terrain_sand_a.png")      # plain sand for the rows underneath
+    # plain sand for the rows underneath
+    fill_tile = arcade.load_texture(IMAGES / "terrain_sand_a.png")
 
     # A SpriteList draws all of its sprites in one batch, which is faster
     # than drawing many tiles individually
@@ -67,30 +79,6 @@ def build_sea_floor():
     return floor
 
 
-def build_sky():
-    """sky above the water: a color fade with a bright line at the surface"""
-    # ShapeElementList stores shapes once so drawing
-    # them every frame costs almost nothing
-    sky = ShapeElementList()
-
-    # sky's edges: whole width of the world from water's surface
-    # up to the top of the world
-    left, right = 0, WORLD_WIDTH
-    bottom, top = SURFACE_Y, WORLD_HEIGHT
-
-    # one rectangle for the whole sky
-    # each corner gets its own color and gets blended which makes the fade
-    # corners go bottom-left, bottom-right, top-right, top-left
-    # colors are (R, G, B, alpha)
-    corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
-    colors = [SKY_HORIZON + (255,), SKY_HORIZON + (255,), SKY_TOP + (255,), SKY_TOP + (255,)]
-    sky.append(create_rectangle_filled_with_colors(corners, colors))
-
-    # 4 pixel thick line along water surface so the edge is easy to see
-    sky.append(create_line(left, SURFACE_Y, right, SURFACE_Y, SURFACE_LINE, 4))
-    return sky
-
-
 class GameView(arcade.View):
     """
     One game from the shark's first swim until it runs out of health
@@ -104,13 +92,11 @@ class GameView(arcade.View):
         # on_draw then paints the water over the game area
         self.background_color = arcade.color.BLACK
 
-        # sky at top of world
-        # sand at the bottom
-        self.sky = build_sky()
-        self.sea_floor = build_sea_floor()
-
-        # caves, rocks, props and vents from the Tiled map (maps/ocean.tmj)
+        # sky, clouds, waves, caves, rocks, props, vents and seagulls from the Tiled map
+        # (maps/ocean.tmj)
         self.level = Level()
+        # sand at the bottom
+        self.sea_floor = build_sea_floor()
 
         # start the shark where the map defines it, or center if not
         self.shark = Shark(*self.level.spawn_point("shark_start", (WORLD_WIDTH / 2, SURFACE_Y / 2)))
@@ -123,6 +109,9 @@ class GameView(arcade.View):
         # fish at random points inside the map's fish_spawn area
         self.fish_list = spawn_fish(self.level, self.shark)
 
+        # seagulls flying over the water, for the shark to catch by jumping
+        self.seagulls = Flock(self.level)
+
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
         # (always a SCREEN_WIDTH x SCREEN_HEIGHT piece of it, scaled to fill the window)
@@ -132,13 +121,15 @@ class GameView(arcade.View):
 
         # Input state kept up to date by event handlers
         self.keys = set()             # keys currently held down
-        self.mouse_pos = None         # last cursor position in window pixels, or None before the mouse moves
+        self.mouse_pos = None         # last cursor position in window pixels, or None before the
+                                      # mouse moves
         self.mouse_steering = False   # True when the mouse is in control
         self.mouse_boost = False      # True while the left mouse button is held
 
         # bubble inits
         self.bubbles = BubbleField()
         self.bubbles.fill(self.view_bounds())
+        self.splashes = []   # bursts of spray where the shark broke the surface (see splash)
 
         self.debugging = self.window.debugging
 
@@ -157,16 +148,17 @@ class GameView(arcade.View):
     # Arcade calls these methods automatically when the player uses keyboard or mouse
     # they only record the input and on_update() uses that recording to update per frame
 
-    def on_key_press(self, key, modifiers):
-        if key == arcade.key.ESCAPE:
+    # symbol is the key that was pressed (arcade's name for it)
+    def on_key_press(self, symbol, modifiers):
+        if symbol == arcade.key.ESCAPE:
             self.window.show_menu()        # Esc leaves the game for the main menu
             return
-        self.keys.add(key)                 # remember the key is held
-        if key in STEER_KEYS:
+        self.keys.add(symbol)              # remember the key is held
+        if symbol in STEER_KEYS:
             self.mouse_steering = False    # a steering key takes control away from the mouse
 
-    def on_key_release(self, key, modifiers):
-        self.keys.discard(key)             # the key is no longer held
+    def on_key_release(self, symbol, modifiers):
+        self.keys.discard(symbol)          # the key is no longer held
 
     def on_mouse_motion(self, x, y, dx, dy):
         self.mouse_pos = (x, y)            # remember where the cursor is
@@ -203,7 +195,8 @@ class GameView(arcade.View):
             # unproject() converts window pixels to world coordinates
             mouse_x, mouse_y, _ = self.camera.unproject(self.mouse_pos)
             shark_x, shark_y = self.shark.position
-            distance = math.hypot(mouse_x - shark_x, mouse_y - shark_y)   # pixels from shark to cursor
+            # pixels from shark to cursor
+            distance = math.hypot(mouse_x - shark_x, mouse_y - shark_y)
             if distance > MOUSE_DEAD_ZONE:
                 # farther cursor = faster shark so map distance onto 0..1,
                 # with a floor so the shark never stops
@@ -225,7 +218,14 @@ class GameView(arcade.View):
         self.shark.update(delta_time)             # let the shark turn and move
         # vents push the shark, then undo any part of the move or turn that went into rock
         self.level.update(delta_time, self.shark, self.bubbles, self.view_bounds())
-        self.level.keep_out_of_rock(self.shark)
+        hit_rock = self.level.keep_out_of_rock(self.shark)
+        # if rock has the shark stuck, it backs out and turns around
+        self.shark.check_if_stuck(delta_time, hit_rock)
+        # with the move final, see if it leapt out of the water or fell back in
+        self.splash(self.shark.cross_surface())
+        for splash in self.splashes:              # fly the spray, and drop finished splashes
+            splash.update(delta_time)
+        self.splashes = [splash for splash in self.splashes if not splash.can_reap()]
 
         for fish in self.fish_list:               # update every fish
             fish.update(delta_time, self.shark)
@@ -235,11 +235,17 @@ class GameView(arcade.View):
         # replace eaten fish so there are always FISH_COUNT in the ocean
         while len(self.fish_list) < FISH_COUNT:
             self.fish_list.append(new_fish(self.level, self.shark))
-            
+
+        self.seagulls.update(delta_time, self.view_bounds())
         self.follow_shark(delta_time)             # move the camera after it
         self.bubbles.update(delta_time, self.view_bounds())
 
-        self.shark.eat(self.fish_list)      # constantly checks for collision between shark and fish_list
+        self.shark.eat(self.fish_list)      # constantly checks for collision between shark and
+        # fish_list
+        # seagulls fly above the water, so they can only be caught with the shark up near the
+        # surface
+        if self.shark.center_y > SURFACE_Y - SHARK_LENGTH:
+            self.shark.eat_seagulls(self.seagulls.birds)
 
         if self.debugging: # Displays lines of fish while in "debugging mode"
             for fish in self.fish_list:
@@ -250,6 +256,35 @@ class GameView(arcade.View):
         # out of health: the game stops here and the game over screen takes over
         if self.shark.health <= 0:
             self.window.show_game_over(self)
+
+    def splash(self, speed):
+        """
+        Spray and bubbles where the shark leapt out of the water or fell back in,
+        bigger the faster it went through the surface (speed is 0 if it didn't)
+        """
+        if speed <= SPLASH_MIN_SPEED:
+            return
+        strength = min(1.0, speed / SPLASH_FULL_SPEED)   # 0 to 1
+        x = self.shark.center_x
+
+        def drop(_emitter):
+            # one drop of spray thrown up and a little to either side fading as it falls back
+            # arcade particles move by change_xy every 1/60 of a second, so speeds are divided by 60
+            # (arcade passes in the emitter making the drop, which isn't needed here)
+            angle = math.radians(random.uniform(55, 125))
+            throw = random.uniform(150, 420) * (0.5 + strength) / 60
+            # https://api.arcade.academy/en/2.6.17/_modules/arcade/particle.html
+            # FadeParticle is subset of this, used to make the particles fade out over time
+            # and can be given a callback to mutate the particle each update
+            return FadeParticle(SPRAY, (math.cos(angle) * throw, math.sin(angle) * throw),
+                                random.uniform(0.5, 1.0),
+                                center_xy=(random.uniform(-25, 25), 0),
+                                scale=random.uniform(0.5, 1.0),
+                                mutation_callback=fall)
+
+        # particle emitter throws out the whole burst of drops at once
+        self.splashes.append(Emitter((x, SURFACE_Y), EmitBurst(int(10 + strength * 22)), drop))
+        self.bubbles.emit(x, SURFACE_Y - 30, int(6 + strength * 10), 40)
 
     def follow_shark(self, delta_time):
         """Glide the camera toward the shark, without showing past the world's edges"""
@@ -282,16 +317,22 @@ class GameView(arcade.View):
         # world seen through the camera that follows the shark
         # things drawn later appear on top so go from back to front
         self.camera.use()
-        self.sky.draw()            # sky above the surface
+        self.level.draw_sky()      # sky and clouds above the surface
         self.bubbles.draw()        # bubbles (behind the rock, so ones inside rock are hidden)
+        self.level.draw_waves()    # waves along the water line, in front of the sky's bottom edge
         self.level.draw_rock()     # caves and rocks from the map
         self.sea_floor.draw()      # sand at the bottom, covering the bottom edge of the rock
         self.level.draw_props()    # seaweed and rocks placed in the map
         self.level.draw_vents()    # glow of the volcanic vents
+        self.level.draw_static_objects()  # all static objects
+        self.seagulls.draw()       # seagulls in the sky (behind the shark so it can leap past them)
+        for splash in self.splashes:
+            splash.draw()          # spray where the shark broke the surface
         self.shark_list.draw()     # the shark in front of everything
         self.fish_list.draw()      # test fish
 
-        if self.debugging: self.show_hit_boxes_and_path_lines()
+        if self.debugging:
+            self.show_hit_boxes_and_path_lines()
 
         # HUD drawn last with the fixed camera so it sits on top of
         # everything and doesn't move with the world
@@ -299,9 +340,12 @@ class GameView(arcade.View):
         self.hud.draw_hud()         # health, speed, boost and depth gauges plus the controls strip
 
     def show_hit_boxes_and_path_lines(self):
-
+        """Debug mode: outline every hit box in red and draw each fish's path so far"""
         self.shark.draw_hit_box(color=arcade.color.RED, line_thickness=1)
         self.shark.draw_eat_hit_box()
+
+        for seagull in self.seagulls.birds:
+            seagull.draw_hit_box(color=arcade.color.RED, line_thickness=1)
 
         for fish in self.fish_list:
             fish.draw_hit_box(color=arcade.color.RED, line_thickness=1)
@@ -322,9 +366,10 @@ class SharkWindow(arcade.Window):
         self.set_minimum_size(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
         if MAXIMIZED:
             self.maximize()   # fill the screen but keep the title bar and taskbar (not fullscreen)
-        self.leaderboard = Leaderboard()   # saved scores used by the game over and leaderboard screens
+        # saved scores used by the game over and leaderboard screens
+        self.leaderboard = Leaderboard()
 
-        self.debugging = False 
+        self.debugging = False
 
     def clear(self, color=None, color_normalized=None, viewport=None):
         """Every screen calls this at the start of each frame (self.clear() in on_draw)"""
@@ -354,21 +399,28 @@ class SharkWindow(arcade.Window):
         camera.match_window(projection=False, aspect=SCREEN_WIDTH / SCREEN_HEIGHT)
 
     def show_menu(self):
+        """Switch to the main menu"""
         self.show_view(MenuView())
 
     def start_game(self):
-        self.show_view(GameView())   # a fresh game every time
+        """Start a fresh game"""
+        self.show_view(GameView())
 
     def show_game_over(self, game):
+        """Switch to the game over screen, with the finished game frozen behind it"""
         self.show_view(GameOverView(game))
 
     def show_leaderboard(self, request, highlight=None):
+        """Switch to the leaderboard, filled in when the request (see leaderboard.py) is done"""
         self.show_view(LeaderboardView(request, highlight))
 
+
 def main():
+    """Open the window on the main menu and run the game until it's closed"""
     window = SharkWindow()   # open the window
     window.show_menu()       # start on the main menu
-    arcade.run()             # start arcade's loop which calls on_update and on_draw until window closes
+    # start arcade's loop, which calls on_update and on_draw until the window closes
+    arcade.run()
 
 
 if __name__ == "__main__":
