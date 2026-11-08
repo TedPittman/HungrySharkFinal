@@ -425,6 +425,7 @@ class Level:
         self.props.draw()
 
     def draw_static_objects(self):
+        """The mines"""
         self.static_objects.draw()
 
     def draw_vents(self):

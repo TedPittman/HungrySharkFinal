@@ -35,7 +35,6 @@ from bubbles import BubbleField
 from level import SURFACE_Y, WORLD_HEIGHT, Level   # the map, and its water line and top
 from leaderboard import Leaderboard
 from menus import GameOverView, LeaderboardView, MenuView
-from static_objects import check_contacts
 
 # Keys that steer in each direction
 # WASD and the arrow keys both work for each direction

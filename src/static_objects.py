@@ -24,8 +24,8 @@ class StaticObject(arcade.Sprite):
     def on_contact(self, shark, delta_time):
         """Called every frame the shark touches this object."""
 
-    def _handle_contact(self, shark, delta_time):
-        # called by check_contacts: runs the hooks in order
+    def handle_contact(self, shark, delta_time):
+        """called by check_contacts, handles calling on_enter vs on_contact"""
         if not self.touching:
             self.touching = True
             self.on_enter(shark)
@@ -33,11 +33,11 @@ class StaticObject(arcade.Sprite):
 
 
 def check_contacts(shark, static_objects, delta_time):
-    """Run the contact hooks for every object the shark is touching this frame"""
+    """Run the contact behavior for every object the shark is touching this frame"""
     hitted_the_shark = arcade.check_for_collision_with_list(shark, static_objects)
 
     for obj in hitted_the_shark:
-        obj._handle_contact(shark, delta_time)
+        obj.handle_contact(shark, delta_time)
 
     # anything not hit this frame is no longer touching, so on_enter can fire again next time
     for obj in static_objects:
