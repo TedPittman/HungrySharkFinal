@@ -4,6 +4,29 @@
  "infinite":false,
  "layers":[
         {
+         "draworder":"topdown",
+         "id":8,
+         "name":"enemy_zones",
+         "objects":[
+                {
+                 "height":1607.14285714286,
+                 "id":74,
+                 "name":"enemy_shark1",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":956.632653061225,
+                 "x":2289.54081632653,
+                 "y":841.836734693878
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
          "color":"#ffffff",
          "draworder":"topdown",
          "id":1,
@@ -1762,8 +1785,8 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":6,
- "nextobjectid":54,
+ "nextlayerid":9,
+ "nextobjectid":75,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
