@@ -27,6 +27,7 @@ from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, IMAGES, MAXIMIZED, MO
 
 from shark import Shark
 from fish import Fish
+from enemies import EnemyShark
 from hud import Hud
 from bubbles import BubbleField
 from level import Level
@@ -128,6 +129,11 @@ class GameView(arcade.View):
         # another test fish
         self.fish2 = Fish(self.shark.center_x - 500, self.shark.center_y)
         self.fish_list.append(self.fish2)
+
+        self.enemy_list = arcade.SpriteList()
+        # spawn enemy sharks
+        for zone in self.level.enemy_zones:
+            self.enemy_list.append(EnemyShark(zone.center.x, zone.center.y, zone))
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
@@ -231,9 +237,17 @@ class GameView(arcade.View):
         self.shark.update(delta_time)             # let the shark turn and move
         # vents push the shark, then undo any part of the move or turn that went into rock
         self.level.update(delta_time, self.shark, self.bubbles, self.view_bounds())
-        self.level.keep_shark_out_of_rock(self.shark)
+        
         for fish in self.fish_list:               # update every fish
             fish.update(delta_time)
+
+        for enemy in self.enemy_list:
+            enemy.update(delta_time, self.shark)
+            self.level.keep_shark_out_of_rock(enemy)
+            enemy.resolve_contact(self.shark, delta_time)
+        
+        self.level.keep_shark_out_of_rock(self.shark)
+
         self.follow_shark(delta_time)             # move the camera after it
         self.bubbles.update(delta_time, self.view_bounds())
 
@@ -287,6 +301,7 @@ class GameView(arcade.View):
         self.level.draw_props()    # seaweed and rocks placed in the map
         self.level.draw_vents()    # glow of the volcanic vents
         self.shark_list.draw()     # the shark in front of everything
+        self.enemy_list.draw()     # draw enemies
         self.fish_list.draw()      # test fish
 
         if self.debugging: self.show_hit_boxes_and_path_lines()
@@ -306,6 +321,9 @@ class GameView(arcade.View):
             # draw this fish's path so far
             if len(fish.trail) > 1:
                 arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
+
+        for enemy in self.enemy_list:
+            enemy.draw_hit_box(color=arcade.color.RED, line_thickness=1)
 
 
 class SharkWindow(arcade.Window):
