@@ -30,6 +30,7 @@ from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, FOAM_COLOR, GRAVITY, 
 from shark import Shark
 from fish_spawning import FISH_COUNT, new_fish, spawn_fish
 from seagulls import Flock
+from enemies import EnemyShark
 from hud import Hud
 from bubbles import BubbleField
 from level import SURFACE_Y, WORLD_HEIGHT, Level   # the map, and its water line and top
@@ -111,6 +112,12 @@ class GameView(arcade.View):
 
         # seagulls flying over the water, for the shark to catch by jumping
         self.seagulls = Flock(self.level)
+
+        self.enemy_list = arcade.SpriteList()
+        # one enemy shark, spawned at a randomly chosen point from the map
+        if self.level.enemy_spawns:
+            x, y = random.choice(self.level.enemy_spawns)
+            self.enemy_list.append(EnemyShark(x, y))
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
@@ -237,6 +244,14 @@ class GameView(arcade.View):
             self.fish_list.append(new_fish(self.level, self.shark))
 
         self.seagulls.update(delta_time, self.view_bounds())
+
+        for enemy in self.enemy_list:
+            enemy.update(delta_time, self.shark)
+            self.level.keep_out_of_rock(enemy)
+            enemy.resolve_contact(self.shark, delta_time)
+        
+        self.level.keep_out_of_rock(self.shark)
+
         self.follow_shark(delta_time)             # move the camera after it
         self.bubbles.update(delta_time, self.view_bounds())
 
@@ -329,6 +344,7 @@ class GameView(arcade.View):
         for splash in self.splashes:
             splash.draw()          # spray where the shark broke the surface
         self.shark_list.draw()     # the shark in front of everything
+        self.enemy_list.draw()     # draw enemies
         self.fish_list.draw()      # test fish
 
         if self.debugging:
@@ -353,6 +369,9 @@ class GameView(arcade.View):
             # draw this fish's path so far
             if len(fish.trail) > 1:
                 arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
+
+        for enemy in self.enemy_list:
+            enemy.draw_hit_box(color=arcade.color.RED, line_thickness=1)
 
 
 class SharkWindow(arcade.Window):

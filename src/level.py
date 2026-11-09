@@ -172,6 +172,10 @@ class Level:
         # named points from the spawns layer, e.g. {"shark_start": (4480, 1300)}
         self.spawns = {obj.name: obj.shape for obj in objects.get("spawns", [])}
 
+        # potential enemy spawn points
+        self.enemy_spawns = [obj.shape for obj in objects.get("enemy_spawns", [])
+                             if obj.name and obj.name.startswith("spawn")]
+
         # clouds and seagulls are pictures placed in the map, which also come in as sprites
         # (the seagull sprites are where each seagull starts, see seagulls.py)
         self.clouds = tile_map.sprite_lists.get("clouds", arcade.SpriteList())
