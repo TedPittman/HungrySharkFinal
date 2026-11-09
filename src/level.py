@@ -110,13 +110,9 @@ class Level:
         # named points from the spawns layer, e.g. {"shark_start": (4480, 1300)}
         self.spawns = {obj.name: obj.shape for obj in objects.get("spawns", [])}
 
-        # get enemy patrol zones from the tif file
-        self.enemy_zones = []
-        for obj in objects.get("enemy_zones", []):
-            if obj.name and obj.name.startswith("enemy_shark"):
-                # get dimensions of zone
-                x, y = zip(*obj.shape)
-                self.enemy_zones.append(arcade.LRBT(min(x), max(x), min(y), max(y)))
+        # potential enemy spawn points
+        self.enemy_spawns = [obj.shape for obj in objects.get("enemy_spawns", [])
+                             if obj.name and obj.name.startswith("spawn")]
 
         # the rock drawing never changes, so build it once here
         self.rock_shapes = self._build_rock_shapes()

@@ -18,6 +18,7 @@ The menus are in menus.py and scores saved by leaderboard.py
 """
 
 import math
+import random
 import arcade   # window, sprites, camera, input, text
 from arcade.shape_list import ShapeElementList, create_line, create_rectangle_filled_with_colors
 
@@ -131,9 +132,10 @@ class GameView(arcade.View):
         self.fish_list.append(self.fish2)
 
         self.enemy_list = arcade.SpriteList()
-        # spawn enemy sharks
-        for zone in self.level.enemy_zones:
-            self.enemy_list.append(EnemyShark(zone.center.x, zone.center.y, zone))
+        # one enemy shark, spawned at a randomly chosen point from the map
+        if self.level.enemy_spawns:
+            x, y = random.choice(self.level.enemy_spawns)
+            self.enemy_list.append(EnemyShark(x, y))
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen

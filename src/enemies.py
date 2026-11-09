@@ -10,7 +10,6 @@ where to go) stays genuinely per-subclass behavior.
 """
 
 import math
-import random
 import arcade
 
 from shark import angle_difference
@@ -42,7 +41,7 @@ class Enemy(arcade.Sprite):
         facing_right = texture.flip_left_right() if faces_left else texture
         super().__init__(facing_right, center_x=x, center_y=y)
 
-        # save copies of both textrues
+        # save copies of both textures
         self.facing_textures = (facing_right, facing_right.flip_top_bottom())
         self.length = length
         self.scale = self.length / facing_right.width
@@ -91,25 +90,40 @@ class Enemy(arcade.Sprite):
         """Keep hit boxes from overlapping while touching, and bite if off cooldown"""
         self.attack_cooldown = max(0.0, self.attack_cooldown - delta_time)
 
+        # check if there is a collision between the player and enemy
         if arcade.check_for_collision(self, player):
+            # find the difference in the position x, y directions
             dx = player.center_x - self.center_x
             dy = player.center_y - self.center_y
-            distance = math.hypot(dx, dy) or 1.0
-            direction_x, direction_y = dx / distance, dy / distance
-
+            # compute the hypotenuse
+            # "or 1.0" avoids dividing by zero if they're exactly stacked
+            distance = math.hypot(dx, dy) or 1.0  
+            # unit vector from enemy to player
+            direction_x, direction_y = dx / distance, dy / distance   
             # nudge apart every frame they're still actually overlapping, until they're not
             step = self.push_speed * delta_time
+
+            # push the player using magnitude * direction vector
+            # player is pushed so hitboxes don't collide
             player.center_x += direction_x * step
             player.center_y += direction_y * step
 
+            # if the cooldown timer is done
             if self.attack_cooldown <= 0.0:
+                # player will take damage when colliding
                 player.update_health(-self.contact_damage())
+                # timer is reset to maximum duration
                 self.attack_cooldown = self.attack_cooldown_duration
+                # player is knocked back in direction of enemy hit
                 self.knockback_dx, self.knockback_dy = direction_x, direction_y
                 self.knockback_remaining = self.knockback_distance
 
+        # knockback timer is used so that it occurs over multiple frames
+        # looks very choppy without it
         if self.knockback_remaining > 0:
+            # don't overshoot what's left
             step = min(self.knockback_remaining, self.knockback_speed * delta_time)
+            # knock back the player 
             player.center_x += self.knockback_dx * step
             player.center_y += self.knockback_dy * step
             self.knockback_remaining -= step
@@ -118,23 +132,27 @@ class Enemy(arcade.Sprite):
         """Move this enemy one frame, delta_time is seconds since last frame"""
         self.previous = (self.center_x, self.center_y, self.heading, self.facing_left)
 
+        # choose target will target player if within smell radius
         target = self.choose_target(player)
         if target is not None:
             target_x, target_y, target_speed = target
             self.target_angle = math.atan2(target_y - self.center_y, target_x - self.center_x)
 
-            max_turn = self.turn_rate * delta_time
+            max_turn = self.turn_rate * delta_time   # most this enemy may turn this frame
             needed = angle_difference(self.heading, self.target_angle)
-            self.heading += max(-max_turn, min(max_turn, needed))
-            self.heading = angle_difference(0.0, self.heading)
+            self.heading += max(-max_turn, min(max_turn, needed))   # turn toward target, capped by max_turn
+            self.heading = angle_difference(0.0, self.heading)   # wrap back into -pi..pi
         else:
             target_speed = self.idle_speed
 
+        # accelerate up to target speed
         if self.speed < target_speed:
             self.speed = min(target_speed, self.speed + self.acceleration * delta_time)
+        # decelerate 
         else:
             self.speed = max(target_speed, self.speed - self.deceleration * delta_time)
 
+        # move towards targetted position
         self.center_x += math.cos(self.heading) * self.speed * delta_time
         self.center_y += math.sin(self.heading) * self.speed * delta_time
 
@@ -142,7 +160,8 @@ class Enemy(arcade.Sprite):
         self.face_heading()
 
     def _keep_in_bounds(self):
-        """Push this enemy back inside the world if it swam past an edge"""
+        """Push this enemy back inside the world if it swam past an edge
+        Logic taken from shark.py"""
         half = self.length / 2
         self.center_x = max(half, min(WORLD_WIDTH - half, self.center_x))
 
@@ -158,7 +177,9 @@ class Enemy(arcade.Sprite):
 
     def face_heading(self):
         """Pick the right picture and rotate it to match the heading
-        (public because the level calls it after undoing a turn into rock)"""
+        (public because the level calls it after undoing a turn into rock)
+        Logic taken from shark.py"""
+
         horizontal = math.cos(self.heading)
 
         if horizontal < -0.2:
@@ -175,9 +196,9 @@ class Enemy(arcade.Sprite):
 
 
 class EnemyShark(Enemy):
-    """A shark that always chases and bites the player, patrolling a home box otherwise"""
+    """A shark that chases and bites the player when in range, drifting back to its spawn otherwise"""
 
-    def __init__(self, x, y, home_area):
+    def __init__(self, x, y):
         super().__init__(x, y, picture=IMAGES / SHARK_IMAGE, length=ENEMY_SHARK_LENGTH,
                          faces_left=SHARK_IMAGE_FACES_LEFT, idle_speed=ENEMY_SHARK_IDLE_SPEED,
                          cruise_speed=ENEMY_SHARK_CRUISE_SPEED, acceleration=ENEMY_SHARK_ACCELERATION,
@@ -186,9 +207,8 @@ class EnemyShark(Enemy):
                          push_speed=ENEMY_SHARK_PUSH_SPEED, knockback_distance=ENEMY_SHARK_KNOCKBACK_DISTANCE,
                          knockback_speed=ENEMY_SHARK_KNOCKBACK_SPEED, damage=ENEMY_SHARK_DAMAGE)
 
-        self.home_area = home_area
-        self.smell_radius = ENEMY_SHARK_SMELL_RADIUS
-        self.patrol_x, self.patrol_y = x, y
+        self.smell_radius = ENEMY_SHARK_SMELL_RADIUS    # distance that player is detected
+        self.spawn_x, self.spawn_y = x, y               # spawn location
 
     def choose_target(self, player):
         distance_to_player = math.hypot(player.center_x - self.center_x, player.center_y - self.center_y)
@@ -196,15 +216,7 @@ class EnemyShark(Enemy):
         if distance_to_player < self.smell_radius:
             return player.center_x, player.center_y, self.cruise_speed   # chase
 
-        if not self.home_area.point_in_rect(self.position):
-            return self.home_area.center.x, self.home_area.center.y, self.idle_speed   # return to box
-
-        # patrol: wander to a random point inside the box
-        arrived = math.hypot(self.patrol_x - self.center_x, self.patrol_y - self.center_y) < 30
-        if arrived:
-            self.patrol_x = random.uniform(self.home_area.left, self.home_area.right)
-            self.patrol_y = random.uniform(self.home_area.bottom, self.home_area.top)
-        return self.patrol_x, self.patrol_y, self.idle_speed
+        return self.spawn_x, self.spawn_y, self.idle_speed   # drift back toward spawn
 
     def contact_damage(self):
         return self.damage
