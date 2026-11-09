@@ -94,7 +94,8 @@ SHARK_EAT_HIT_BOX_POINTS = [(200, -50), (300, -50), (300, 25), (200, 50)]
 
 # health and score
 MAX_HEALTH = 1000         # Shark's starting and max health
-KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR (cruising at 280 px/s costs about 24/s)
+KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR
+                          # (cruising at 280 px/s costs about 24/s)
 FISH_SCORE = 100          # Score achieved by eating a fish
 
 # boosting
@@ -104,7 +105,6 @@ COOLDOWN = 5              # Cooldown time before boost begins to recharge
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 
 # enemy shark
-ENEMY_SHARK_IMAGE = "great_white_shark.webp"   # placeholder: reuses the player's sprite until a distinct enemy asset exists
 ENEMY_SHARK_LENGTH = 200          # bigger than the player's 150 so it reads as a real threat
 ENEMY_SHARK_IDLE_SPEED = 60       # drift speed with no target in range
 ENEMY_SHARK_CRUISE_SPEED = 350    # faster than the player's cruise speed,
@@ -113,12 +113,12 @@ ENEMY_SHARK_DECELERATION = 350    # pixels/second^2 slowing down
 ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate
 
 # enemy shark damage
-ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1          # health lost per bite
-ENEMY_SHARK_ATTACK_COOLDOWN = 1.0              # seconds between bites on the same contact, so standing in it doesn't melt health instantly
-ENEMY_SHARK_SMELL_RADIUS = 1500
-ENEMY_SHARK_PUSH_SPEED = 400
-ENEMY_SHARK_KNOCKBACK_DISTANCE = 80
-ENEMY_SHARK_KNOCKBACK_SPEED = 600      # pixels/second it plays out at (80/600 ≈ 0.13s, ~8 frames at 60fps)
+ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
+ENEMY_SHARK_ATTACK_COOLDOWN = 1.0      # seconds between bites on the same contact
+ENEMY_SHARK_SMELL_RADIUS = 1500        # distance at which shark can deteect player
+ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
+ENEMY_SHARK_KNOCKBACK_DISTANCE = 80    # distance that enemy collision knocks player back
+ENEMY_SHARK_KNOCKBACK_SPEED = 600      # pixels/second for knockback
 
 # timers
 TIMER_POSITION_X = 285                      # Horizontal position of center of boost timer
@@ -128,12 +128,6 @@ TIMER_THICKNESS = 8                         # Thickness of circle outline border
 
 SCORE_POSITION_X = SCREEN_WIDTH - 100
 SCORE_POSITION_Y = SCREEN_HEIGHT - 20
-
-# health and score
-MAX_HEALTH = 1000         # Shark's starting and max health
-KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR (cruising at 280 px/s costs
-                          # about 24/s)
-FISH_SCORE = 100          # Score achieved by eating a fish
 
 # seagulls flying over the water (see seagulls.py)
 # where they are, how big and how fast is set in the map: pictures on its "seagulls" layer

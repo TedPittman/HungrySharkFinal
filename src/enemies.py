@@ -16,10 +16,10 @@ from shark import angle_difference
 
 from constants import (ENEMY_SHARK_ACCELERATION, ENEMY_SHARK_ATTACK_COOLDOWN,
                        ENEMY_SHARK_CRUISE_SPEED, ENEMY_SHARK_DAMAGE, ENEMY_SHARK_DECELERATION,
-                       ENEMY_SHARK_IDLE_SPEED, ENEMY_SHARK_KNOCKBACK_DISTANCE, ENEMY_SHARK_KNOCKBACK_SPEED,
-                       ENEMY_SHARK_LENGTH, ENEMY_SHARK_PUSH_SPEED, ENEMY_SHARK_TURN_RATE,
-                       ENEMY_SHARK_SMELL_RADIUS, FLOOR_Y, IMAGES, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT,
-                       WORLD_WIDTH)
+                       ENEMY_SHARK_IDLE_SPEED, ENEMY_SHARK_KNOCKBACK_DISTANCE,
+                       ENEMY_SHARK_KNOCKBACK_SPEED, ENEMY_SHARK_LENGTH, ENEMY_SHARK_PUSH_SPEED,
+                       ENEMY_SHARK_TURN_RATE, ENEMY_SHARK_SMELL_RADIUS, FLOOR_Y, IMAGES,
+                       SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, WORLD_WIDTH)
 from level import SURFACE_Y
 
 
@@ -30,6 +30,7 @@ class Enemy(arcade.Sprite):
     references one specific enemy type's constants
     """
 
+    # pylint: disable-next=too-many-arguments, too-many-positional-arguments
     def __init__(self, x, y, picture, length, faces_left,
                  idle_speed, cruise_speed, acceleration, deceleration, turn_rate,
                  attack_cooldown_duration, push_speed, knockback_distance, knockback_speed, damage):
@@ -49,7 +50,7 @@ class Enemy(arcade.Sprite):
 
         self.heading = 0.0
         self.speed = 0.0
-        self.facing_left = False        
+        self.facing_left = False
         self.target_angle = None
 
         # position, heading and picture direction at the start of the latest update,
@@ -98,9 +99,9 @@ class Enemy(arcade.Sprite):
             dy = player.center_y - self.center_y
             # compute the hypotenuse
             # "or 1.0" avoids dividing by zero if they're exactly stacked
-            distance = math.hypot(dx, dy) or 1.0  
+            distance = math.hypot(dx, dy) or 1.0
             # unit vector from enemy to player
-            direction_x, direction_y = dx / distance, dy / distance   
+            direction_x, direction_y = dx / distance, dy / distance
             # nudge apart every frame they're still actually overlapping, until they're not
             step = self.push_speed * delta_time
 
@@ -124,11 +125,13 @@ class Enemy(arcade.Sprite):
         if self.knockback_remaining > 0:
             # don't overshoot what's left
             step = min(self.knockback_remaining, self.knockback_speed * delta_time)
-            # knock back the player 
+            # knock back the player
             player.center_x += self.knockback_dx * step
             player.center_y += self.knockback_dy * step
             self.knockback_remaining -= step
 
+    # called manually with (delta_time, player), not through arcade's sprite-list update() dispatch
+    # pylint: disable-next=arguments-differ
     def update(self, delta_time, player):
         """Move this enemy one frame, delta_time is seconds since last frame"""
         self.previous = (self.center_x, self.center_y, self.heading, self.facing_left)
@@ -141,7 +144,7 @@ class Enemy(arcade.Sprite):
 
             max_turn = self.turn_rate * delta_time   # most this enemy may turn this frame
             needed = angle_difference(self.heading, self.target_angle)
-            self.heading += max(-max_turn, min(max_turn, needed))   # turn toward target, capped by max_turn
+            self.heading += max(-max_turn, min(max_turn, needed))   # capped by max_turn
             self.heading = angle_difference(0.0, self.heading)   # wrap back into -pi..pi
         else:
             target_speed = self.idle_speed
@@ -149,7 +152,7 @@ class Enemy(arcade.Sprite):
         # accelerate up to target speed
         if self.speed < target_speed:
             self.speed = min(target_speed, self.speed + self.acceleration * delta_time)
-        # decelerate 
+        # decelerate
         else:
             self.speed = max(target_speed, self.speed - self.deceleration * delta_time)
 
@@ -197,22 +200,26 @@ class Enemy(arcade.Sprite):
 
 
 class EnemyShark(Enemy):
-    """A shark that chases and bites the player when in range, drifting back to its spawn otherwise"""
+    """Chases and bites the player when in range, drifting back to its spawn otherwise"""
 
     def __init__(self, x, y):
         super().__init__(x, y, picture=IMAGES / SHARK_IMAGE, length=ENEMY_SHARK_LENGTH,
                          faces_left=SHARK_IMAGE_FACES_LEFT, idle_speed=ENEMY_SHARK_IDLE_SPEED,
-                         cruise_speed=ENEMY_SHARK_CRUISE_SPEED, acceleration=ENEMY_SHARK_ACCELERATION,
-                         deceleration=ENEMY_SHARK_DECELERATION, turn_rate=ENEMY_SHARK_TURN_RATE,
+                         cruise_speed=ENEMY_SHARK_CRUISE_SPEED,
+                         acceleration=ENEMY_SHARK_ACCELERATION,
+                         deceleration=ENEMY_SHARK_DECELERATION,
+                         turn_rate=ENEMY_SHARK_TURN_RATE,
                          attack_cooldown_duration=ENEMY_SHARK_ATTACK_COOLDOWN,
-                         push_speed=ENEMY_SHARK_PUSH_SPEED, knockback_distance=ENEMY_SHARK_KNOCKBACK_DISTANCE,
+                         push_speed=ENEMY_SHARK_PUSH_SPEED,
+                         knockback_distance=ENEMY_SHARK_KNOCKBACK_DISTANCE,
                          knockback_speed=ENEMY_SHARK_KNOCKBACK_SPEED, damage=ENEMY_SHARK_DAMAGE)
 
         self.smell_radius = ENEMY_SHARK_SMELL_RADIUS    # distance that player is detected
         self.spawn_x, self.spawn_y = x, y               # spawn location
 
     def choose_target(self, player):
-        distance_to_player = math.hypot(player.center_x - self.center_x, player.center_y - self.center_y)
+        distance_to_player = math.hypot(player.center_x - self.center_x,
+                                        player.center_y - self.center_y)
 
         if distance_to_player < self.smell_radius:
             return player.center_x, player.center_y, self.cruise_speed   # chase
