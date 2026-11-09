@@ -24,3 +24,8 @@ package = false
 max-attributes = 30
 max-locals = 20
 min-public-methods = 0
+
+[dependency-groups]
+dev = [
+    "pylint>=4.1.3",
+]
