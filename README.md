@@ -32,8 +32,9 @@ and run the game
 layers:
 
   rock     outlines that become solid rock. Draw new ones with the polygon tool, or double-click a shape to drag its points
-  props    seaweed and rocks from the Kenney tileset. Pick one in the Tilesets
-           panel and use "Insert Tile" to place it. Decoration only.
+  props    seaweed, coral, rocks and other decoration. Pick one from the "props"
+           tileset in the Tilesets panel and use "Insert Tile" to place it.
+           Decoration only.
   vents    rectangles that blow bubbles, push the shark up and burn it. Custom
            properties: push (pixels/second), damage (health/second),
            bubbles_per_second
@@ -47,8 +48,12 @@ layers:
            speed (pixels/second), distance (how far it flies to either side)
   guides   marks the sand and area names while editing; ignored by the game
 
-The "sky" tileset (maps/sky.tsj) is the cloud and seagull pictures. To add a picture,
-open it in Tiled and use "Add Tiles".
+The "sky" tileset (maps/sky.tsj) is the cloud and seagull pictures, and the "props"
+tileset (maps/props.tsj) is every decoration picture, each shown on its own: the Kenney
+rocks, seaweed, background pieces and bubbles, plus coral, kelp, starfish, rocks and sand
+from images/props/. To add a picture to either,
+open the tileset in Tiled and use "Add Tiles". (The older "kenney_fish_pack" tileset, the
+whole Fish Pack sheet in one grid, is still listed in the map but nothing uses it any more.)
 
 ## Image credits
 
@@ -57,3 +62,10 @@ Kenney (https://kenney.nl/assets/fish-pack), CC0. See images/KENNEY_LICENSE.txt.
 
 Clouds (images/clouds/): Background Elements by Kenney
 (https://kenney.nl/assets/background-elements), CC0. See images/clouds/KENNEY_LICENSE.txt.
+
+Props (images/props/):
+- kenney/: the rocks, seaweed, background pieces and bubbles from Kenney's Fish Pack, CC0
+- undersea/: coral, kelp, starfish, rocks and sand cut from "A few undersea assets" by
+  AdebGameSoft (https://opengameart.org/content/a-few-undersea-assets), CC0
+
+Each folder has a license note with its source.
