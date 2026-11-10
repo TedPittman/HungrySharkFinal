@@ -302,7 +302,8 @@ class Level:
 
     def keep_out_of_rock(self, sprite):
         """
-        Undo whatever part of this frame's turn or move would put the sprite (shark or fish) into rock
+        Undo whatever part of this frame's turn or move would put the sprite
+        into rock
 
         uses the sprite's hit box an outline traced around its picture
         so no part of it can go inside rock

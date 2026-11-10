@@ -2132,18 +2132,6 @@
                  "width":128,
                  "x":8686,
                  "y":2376.1
-                }, 
-                {
-                 "height":0,
-                 "id":54,
-                 "name":"",
-                 "opacity":1,
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":0,
-                 "x":6236.36363636364,
-                 "y":3263.63636363636
                 }],
          "opacity":1,
          "type":"objectgroup",

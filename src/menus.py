@@ -14,10 +14,11 @@ from dataclasses import replace
 import arcade
 import arcade.gui
 
+from tail_animation import make_swim_frames
 from constants import (BACKGROUND_COLOR, BUTTON_SPACING, BUTTON_WIDTH, HIGHLIGHT_COLOR, IMAGES,
                        LEADERBOARD_SIZE, NAME_MAX_LENGTH, OVERLAY_COLOR, PANEL_COLOR,
                        PIXELS_PER_METER, SCREEN_HEIGHT, SCREEN_WIDTH, SHARK_IMAGE,
-                       SHARK_IMAGE_FACES_LEFT, TEXT_COLOR, TITLE_COLOR)
+                       SHARK_IMAGE_FACES_LEFT, SHARK_TAIL_BEATS_IDLE, TEXT_COLOR, TITLE_COLOR)
 
 CENTER_X = SCREEN_WIDTH / 2
 ENTER_KEYS = {arcade.key.ENTER, arcade.key.NUM_ENTER}
@@ -88,12 +89,22 @@ class MenuView(Screen):
         self.title = centered_text("Hungry Shark", 600, TITLE_COLOR, 64, bold=True)
         self.hint = centered_text("Enter: play      L: leaderboard      Esc: quit", 35, size=12)
 
-        # the shark picture, turned to face right like in the game
-        # (the texture cache loads it from disk only the first time the menu opens)
-        picture = arcade.texture.default_texture_cache.load_or_get_texture(IMAGES / SHARK_IMAGE)
-        self.picture = picture.flip_left_right() if SHARK_IMAGE_FACES_LEFT else picture
-        # 420 pixels wide keeping the picture's shape
-        self.picture_area = arcade.XYWH(CENTER_X, 430, 420, 420 * picture.height / picture.width)
+        # the shark picture facing right and beating its tail like in the game
+        # loaded the same way as the games shark so the menu and
+        # the game share one set of swim frames made the first time menu opens
+        picture = arcade.texture.default_texture_cache.load_or_get_texture(
+            IMAGES / SHARK_IMAGE, hit_box_algorithm=arcade.hitbox.algo_detailed)
+        # index 0: the right facing ones
+        self.swim_frames = make_swim_frames(picture, SHARK_IMAGE_FACES_LEFT)[0]
+        self.tail_beat = 0.0   # how far through a tail beat the shark is:
+        # 0 to 1 then starts over
+        # the shark is 420 pixels long
+        # the frames have a see through margin around the shark
+        # so the box theyre drawn in is bigger than the shark by that margin
+        scale = 420 / picture.width
+        frame = self.swim_frames[0]
+        # centered at height 430, where the menu has had the shark since the Debug Mode button
+        self.picture_area = arcade.XYWH(CENTER_X, 430, frame.width * scale, frame.height * scale)
 
     def show_leaderboard(self):
         """Start loading the scores and switch to the leaderboard screen"""
@@ -122,11 +133,18 @@ class MenuView(Screen):
         elif symbol == arcade.key.ESCAPE:
             self.window.close()
 
+    def on_update(self, delta_time):
+        # beat the tail at the same pace as the games shark when drifting
+        # % 1.0 starts the next beat once this one is finished
+        self.tail_beat = (self.tail_beat + SHARK_TAIL_BEATS_IDLE * delta_time) % 1.0
+
     def on_draw(self):
         self.clear()
         self.camera.use()
         self.title.draw()
-        arcade.draw_texture_rect(self.picture, self.picture_area)
+        # frame for how far through the tail beat the shark is
+        frame = self.swim_frames[int(self.tail_beat * len(self.swim_frames))]
+        arcade.draw_texture_rect(frame, self.picture_area)
         self.hint.draw()
         self.ui.draw()
 

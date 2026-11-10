@@ -8,14 +8,16 @@ import arcade
 from arcade.geometry import are_polygons_intersecting
 from arcade import hitbox
 from hud import Timer
+from tail_animation import make_swim_frames
 from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SPEED,
                        BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, GRAVITY, IMAGES,
                        KILL_FACTOR, MAX_BOOST, MAX_HEALTH, PIXELS_PER_METER, SEAGULL_SCORE,
                        SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
                        SHARK_EAT_HIT_BOX_POINTS, SHARK_IDLE_SPEED, SHARK_IMAGE,
-                       SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TURN_RATE, STUCK_FRACTION,
-                       STUCK_TIME, TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS,
-                       WATER_ENTRY_DAMPING, WORLD_WIDTH)
+                       SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TAIL_BEATS_CRUISE,
+                       SHARK_TAIL_BEATS_IDLE, SHARK_TURN_RATE, STUCK_FRACTION, STUCK_TIME,
+                       TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WATER_ENTRY_DAMPING,
+                       WORLD_WIDTH)
 from level import SURFACE_Y   # the water line, from the map
 
 # when turning straight around is blocked by rock, the next frames try these many
@@ -34,12 +36,15 @@ def angle_difference(a, b):
     return (b - a + math.pi) % math.tau - math.pi
 
 
-def point_along_heading(sprite):
+def point_along_heading(sprite, pictures=None):
     """
     Pick the right picture for a sprite that steers by heading (the shark, a fish)
     and rotate it to match its heading
-    The sprite needs heading, facing_left and facing_textures (right facing, left facing)
+    The sprite needs heading and facing_left. pictures is the (right facing, left facing)
+    pair to choose from: the sprite's facing_textures if it isn't given
     """
+    if pictures is None:
+        pictures = sprite.facing_textures
     # cos(heading) is positive when moving right and negative when moving left
     horizontal = math.cos(sprite.heading)
 
@@ -53,7 +58,7 @@ def point_along_heading(sprite):
 
     # Index 0 is the right facing picture and index 1 is left facing
     # False and True work as 0 and 1 here
-    texture = sprite.facing_textures[sprite.facing_left]
+    texture = pictures[sprite.facing_left]
     if texture is not sprite.texture:
         sprite.texture = texture
         # arcade keeps the hit box from a sprite's first picture, so after
@@ -77,24 +82,26 @@ class Shark(arcade.Sprite):
         # and every new game after reuses it
         picture = arcade.texture.default_texture_cache.load_or_get_texture(
             IMAGES / SHARK_IMAGE, hit_box_algorithm=arcade.hitbox.algo_detailed)
+        # the swimming animation: the picture with its tail bent a little more each frame
+        # (made once by tail_animation.py every later game reuses the same frames)
         # movement code below treats a heading of 0 as "facing right" so
-        # the picture has to face right too
-        # If it faces left just mirror it left to right
-        # but this only changes how it's drawn
-        facing_right = picture.flip_left_right() if SHARK_IMAGE_FACES_LEFT else picture
+        # the frames are turned to face right too (only changes how they're drawn)
+        # theres also second set for swimming left: facing left means rotating
+        # sprite 180 degrees which would put the dorsal fin underneath, so those frames are
+        # flipped top to bottom first to cancel that out and keep the fin on top
+        # index 0 is the right facing frames and index 1 is the left facing ones
+        self.swim_frames = make_swim_frames(picture, SHARK_IMAGE_FACES_LEFT)
         # arcade.Sprite init
-        super().__init__(facing_right, center_x=x, center_y=y)
+        super().__init__(self.swim_frames[0][0], center_x=x, center_y=y)
 
-        # keep a flipped copy of the picture for swimming left
-        # facing left means rotating the sprite 180 degrees which would put dorsal fin underneath
-        # Flipping the picture top-to-bottom first cancels that out so the fin stays on top
-        self.facing_textures = (facing_right, facing_right.flip_top_bottom())
         # Scale picture so shark is SHARK_LENGTH pixels long on screen
         # whatever size the image file happens to be
-        self.scale = SHARK_LENGTH / facing_right.width
+        # uses still picture: frames have extra see through margin for the tail
+        self.scale = SHARK_LENGTH / picture.width
 
         self.heading = 0.0          # direction the shark points in radians: 0 = right, pi/2 = up
         self.facing_left = False    # picture direction
+        self.tail_beat = 0.0        # how far through a tail beat it is: 0 to 1, then starts over
 
         # position, heading and picture direction at the start of the latest update,
         # so the level can undo a move or turn that went into rock
@@ -253,7 +260,13 @@ class Shark(arcade.Sprite):
         # cross_surface)
         self._keep_in_bounds()
 
-        # 7. point the picture the way the shark is heading
+        # 7. beat the tail: faster the faster the shark swims, never slower than the idle beat
+        beats_per_second = max(SHARK_TAIL_BEATS_IDLE,
+                               SHARK_TAIL_BEATS_CRUISE * self.speed / SHARK_CRUISE_SPEED)
+        # % 1.0 starts the next beat once this one is finished
+        self.tail_beat = (self.tail_beat + beats_per_second * delta_time) % 1.0
+
+        # 8. point the picture the way the shark is heading
         self.face_heading()
 
     def _swim(self, delta_time):
@@ -385,8 +398,12 @@ class Shark(arcade.Sprite):
 
     def face_heading(self):
         """Pick the right picture and rotate it to match the heading
-        (public because the level calls it after undoing a turn into rock)"""
-        point_along_heading(self)
+        (public because the level calls it after undoing a turn into rock)
+        picture is the swim frame for how far through the tail beat it is"""
+        # the frame for how far through the tail beat the shark is facing right and left
+        # all frames facing one way share the same hit box, so the tail doesnt change it
+        frame = int(self.tail_beat * len(self.swim_frames[0]))
+        point_along_heading(self, (self.swim_frames[0][frame], self.swim_frames[1][frame]))
 
     def get_depth(self):
         """How far below the water surface the shark is, in meters"""
