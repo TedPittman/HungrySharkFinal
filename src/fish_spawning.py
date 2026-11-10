@@ -12,18 +12,23 @@ from fish import Fish
 
 FISH_COUNT = 50    # how many fish start in the ocean
 
+
 def random_point_in_polygon(polygon):
     """A random (x, y) inside the polygon"""
     # pick random points in the entire map around the polygon until one lands inside it
-    xs, ys = zip(*polygon) 
+    xs, ys = zip(*polygon)
     while True:
         x = random.uniform(min(xs), max(xs))
         y = random.uniform(min(ys), max(ys))
         if is_point_in_polygon(x, y, polygon):
             return x, y
 
+
 def new_fish(level, shark):
-    """One fish at a random point inside the fish_spawn area, more than 7500 pixels from the shark"""
+    """
+    One fish at a random point inside the fish_spawn area,
+    more than 7500 pixels from the shark
+    """
     # the polygon's corners in game coordinates
     area = level.spawn_point("fish_spawn", None)
 

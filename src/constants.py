@@ -52,6 +52,13 @@ SHARK_IMAGE = "great_white_shark.webp"
 # which way shark in picture is facing
 SHARK_IMAGE_FACES_LEFT = True
 
+# shark tail animation: back of the picture is bent into a side to side tail beat
+SHARK_TAIL_FRAMES = 16        # pictures in one tail beat (more is smoother)
+SHARK_TAIL_START = 0.42       # where the body starts bending (fraction of its length from the nose)
+SHARK_TAIL_TURN = 55          # degrees the tail fin turns toward or away from us at each sweep end
+SHARK_TAIL_BEATS_IDLE = 0.8   # tail beats per second while drifting (slowest rate it beats)
+SHARK_TAIL_BEATS_CRUISE = 2.2 # tail beats per second at cruise speed (faster while boosting)
+
 # fish picture
 FISH_1_IMAGE = "fish_1.webp"
 FISH_1_IMAGE_FACES_LEFT = True

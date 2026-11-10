@@ -53,6 +53,8 @@ class Fish(arcade.Sprite):
         self.path_x = self.origin_x + path_points[self.cur_path][0] # x coordinate of new path
         self.path_y = self.origin_y + path_points[self.cur_path][1] # y coordinate of new path
 
+    # takes the shark to flee from, unlike arcade.Sprite.update (same as Enemy.update)
+    # pylint: disable-next=arguments-differ
     def update(self, delta_time, shark):
         """Move the Fish one frame, delta_time is seconds since last frame"""
         # Remember where the fish was before this frame's move and turn
@@ -122,8 +124,8 @@ class Fish(arcade.Sprite):
         direction_away = math.atan2(self.center_y - shark.center_y, self.center_x - shark.center_x)
         self.speed = FISH_FLEE_SPEED
 
-        # if the shark is pointed at the fish (within 90 degrees either way) flee the way the shark is
-        # heading so the fish runs out ahead of it instead of turning back past it,
+        # if the shark is pointed at the fish (within 90 degrees either way) flee the way the
+        # shark is heading so the fish runs out ahead of it instead of turning back past it,
         # otherwise just swim straight away from the shark
         if abs(angle_difference(shark.heading, direction_away)) < math.pi / 2:
             flee_angle = shark.heading

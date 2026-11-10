@@ -249,7 +249,7 @@ class GameView(arcade.View):
             enemy.update(delta_time, self.shark)
             self.level.keep_out_of_rock(enemy)
             enemy.resolve_contact(self.shark, delta_time)
-        
+
         self.level.keep_out_of_rock(self.shark)
 
         self.follow_shark(delta_time)             # move the camera after it
