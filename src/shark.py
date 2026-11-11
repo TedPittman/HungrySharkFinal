@@ -10,15 +10,15 @@ from arcade import hitbox
 from hud import Timer
 from tail_animation import make_swim_frames
 from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SPEED,
-                       BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, GRAVITY, IMAGES,
-                       KILL_FACTOR, MAX_BOOST, MAX_HEALTH, PIXELS_PER_METER, SEAGULL_SCORE,
+                       BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, GRAVITY,
+                       HUNGER_GROWTH, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH,
+                       PIXELS_PER_METER, SEAGULL_SCORE,
                        SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
                        SHARK_EAT_HIT_BOX_POINTS, SHARK_IDLE_SPEED, SHARK_IMAGE,
                        SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TAIL_BEATS_CRUISE,
                        SHARK_TAIL_BEATS_IDLE, SHARK_TURN_RATE, STUCK_FRACTION, STUCK_TIME,
-                       TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WATER_ENTRY_DAMPING,
-                       WORLD_WIDTH)
-from level import SURFACE_Y   # the water line, from the map
+                       TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WATER_ENTRY_DAMPING)
+from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
 
 # when turning straight around is blocked by rock, the next frames try these many
 # degrees away from straight around instead: closest first, alternating sides
@@ -239,10 +239,14 @@ class Shark(arcade.Sprite):
             self._swim(delta_time)       # in the water: steer the way the player wants
 
         # 4. update the sharks health, depending on how fast it is moving
+        # and how long the game has been going: the shark gets hungrier over time
+        # hunger starts at 1 and grows by HUNGER_GROWTH (0.01) every second, a slow steady
+        # climb (1.5 after 50 seconds, 2 after 100), and multiplies how much health it loses
         # scaled by delta_time so health drains at the same rate at any frame rate
         # skipped in debug mode so the shark doesn't starve while testing
+        hunger = 1 + HUNGER_GROWTH * self.time_alive
         if not arcade.get_window().debugging:
-            self.update_health(-self.speed / KILL_FACTOR * delta_time)
+            self.update_health(-self.speed / KILL_FACTOR * hunger * delta_time)
 
         # 5. move along the heading (tail first while backing out of a tight spot)
         # cos/sin split the speed into horizontal and vertical parts

@@ -5,10 +5,10 @@ import math
 import random
 import arcade
 from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED,
-                       FISH_FLEE_SPEED, FISH_ACCELERATION, FISH_DECELERATION, WORLD_WIDTH,
+                       FISH_FLEE_SPEED, FISH_ACCELERATION, FISH_DECELERATION,
                        FISH_TURN_RATE, FLOOR_Y, FISH_PATH, FISH_ESCAPE_RADIUS, FISH_FLEE_DISTANCE,
                        FISH_FLEE_SPREAD)
-from level import SURFACE_Y   # the water line, from the map
+from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
 # fish steer the same way as the shark
 from shark import angle_difference, point_along_heading
 

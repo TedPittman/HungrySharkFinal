@@ -15,9 +15,14 @@ IMAGES = Path(__file__).resolve().parent.parent / "images"
 MAP_FILE = Path(__file__).resolve().parent.parent / "maps" / "ocean.tmj"
 
 # rock from the map
-ROCK_COLOR_DEEP = (34, 40, 52)        # rock color near the sea floor
-ROCK_COLOR_SHALLOW = (92, 100, 116)   # rock color near the surface
-ROCK_EDGE_COLOR = (128, 136, 150)     # outline around every rock
+# every outline on the rock layer is rock, unless it has a custom property "material" set to
+# one of the other names here (the beach is sand, the pier and shipwreck are wood)
+# colors for each: (near the sea floor, near the surface, outline)
+MATERIAL_COLORS = {
+    "rock": ((34, 40, 52), (92, 100, 116), (128, 136, 150)),
+    "sand": ((196, 186, 146), (233, 223, 179), (247, 237, 190)),   # same as the sand tiles
+    "wood": ((60, 40, 24), (138, 96, 58), (96, 66, 40)),
+}
 VENT_GLOW_COLOR = (255, 120, 40, 170) # orange glow of volcanic vents (R, G, B, alpha: 0 =
                                       # invisible, 255 = solid)
 
@@ -38,14 +43,17 @@ BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: shows wherever
 # y growing upward, x growing to the right
 
 TILE_SIZE = 128                   # each sand tile image is 128 x 128 pixels
-WORLD_WIDTH = 70 * TILE_SIZE      # 70 tiles across (8960 px), wider than the window
-# the water's surface (SURFACE_Y) and the top of the world (WORLD_HEIGHT) come from
-# the "sky" rectangle in the map, so they're in level.py
-SAND_ROWS = 2                    # how many rows of sand tiles are stacked at the bottom
-# Height of the top of the sand
+# the width of the world, the water's surface (SURFACE_Y) and the top of the world
+# (WORLD_HEIGHT) all come from the map, so they're in level.py
+# Nothing can swim lower than this: the top of the two rows of sand along the very bottom
+# of the world (where the map's sand layer has them; rock covers the rest of the bottom)
 # wavy edge on the top tile starts a little
 # below the top of the image, so subtract a few pixels
-FLOOR_Y = SAND_ROWS * TILE_SIZE - 12
+FLOOR_Y = 2 * TILE_SIZE - 12
+# the water gets darker toward the bottom of the world (the abyss): it fades from
+# BACKGROUND_COLOR at this height down to DEEP_WATER_COLOR at the very bottom
+DEEP_WATER_HEIGHT = 12 * TILE_SIZE
+DEEP_WATER_COLOR = (4, 24, 46)
 
 # shark picture
 SHARK_IMAGE = "great_white_shark.webp"
@@ -102,7 +110,10 @@ SHARK_EAT_HIT_BOX_POINTS = [(200, -50), (300, -50), (300, 25), (200, 50)]
 # health and score
 MAX_HEALTH = 1000         # Shark's starting and max health
 KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR
-                          # (cruising at 280 px/s costs about 24/s)
+                          # (cruising at 280 px/s costs about 24/s at the start)
+HUNGER_GROWTH = 0.005     # the shark gets hungrier the longer the game goes on: the health
+                          # drain is multiplied by 1 at the start, and the multiplier grows by
+                          # this much every second (2 after 100 seconds, 3 after 200)
 FISH_SCORE = 100          # Score achieved by eating a fish
 
 # boosting

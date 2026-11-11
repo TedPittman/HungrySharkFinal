@@ -5,7 +5,12 @@ To change the map, open maps/ocean.tmj in Tiled, edit, and save
 Game reads these layers by name:
 
     rock    polygon outlines that become solid rock the shark can't swim through
-    props   pictures from the Kenney tileset (seaweed, rocks): decoration only
+    custom property:
+                material   "sand" or "wood" to color it like sand or wood instead of rock
+
+    sand    rectangles that get filled with sand tiles: the sea floor
+            Snap them to the 128 pixel grid. A gap between two is a hole in the sea floor
+    props   pictures from the props tileset (seaweed, coral, rocks): decoration only
     vents   rectangles that act as volcanic vents. Each one blows bubbles out of
             its bottom edge and pushes the shark upward while it's inside.
 
@@ -14,7 +19,7 @@ Game reads these layers by name:
                 bubbles_per_second  how thick the bubble column is
     spawns  spawn points, one named "shark_start"
     sky     one rectangle named "sky": its bottom edge is the water's surface (where the
-            waves roll) and its top is the top of the world (see sky_from_map below)
+            waves roll) and its top is the top of the world (see size_from_map below)
     clouds  cloud pictures from the "sky" tileset. They drift right and come back around.
             Custom property:
 
@@ -43,20 +48,24 @@ from arcade.shape_list import (ShapeElementList, create_line_loop, create_line_s
 # arcade has a similar earclip function, but it fills some concave shapes wrong
 from pyglet.extlibs.earcut import earcut
 from static_objects import Mine, check_contacts
-from constants import (BUBBLE_OFF_KILL, FOAM_COLOR, MAP_FILE, ROCK_COLOR_DEEP, ROCK_COLOR_SHALLOW,
-                       ROCK_EDGE_COLOR, SKY_HORIZON, SKY_TOP, VENT_GLOW_COLOR, WAVE_LENGTH,
-                       WAVE_SPEED, WORLD_WIDTH, MINE_DAMAGE, MINE_WIDTH)
+from constants import (BACKGROUND_COLOR, BUBBLE_OFF_KILL, DEEP_WATER_COLOR, DEEP_WATER_HEIGHT,
+                       FOAM_COLOR, IMAGES, MAP_FILE, MATERIAL_COLORS, SKY_HORIZON, SKY_TOP,
+                       TILE_SIZE, VENT_GLOW_COLOR, WAVE_LENGTH, WAVE_SPEED, MINE_DAMAGE,
+                       MINE_WIDTH)
 
 
-def sky_from_map():
+def size_from_map():
     """
-    The water line and the top of the world, read from the "sky" rectangle on the map's "sky" layer:
-    its bottom edge is the water's surface and its top edge is the top of the world
+    width of the world, the water line and the top of the world, read from the map:
+        width        the map's width in Tiled (Map > Resize Map changes it)
+        water line   the bottom edge of the "sky" rectangle on the "sky" layer
+        top          the top edge of that rectangle
     so dragging that rectangle's bottom edge in Tiled moves the water line everywhere in the game
     (read straight from the map file, because the shark, fish and bubbles need these numbers
     as soon as the game starts, before a Level loads the map)
     """
     tiled = json.loads(MAP_FILE.read_text())
+    map_width = tiled["width"] * tiled["tilewidth"]
     map_height = tiled["height"] * tiled["tileheight"]
     for layer in tiled["layers"]:
         if layer["name"] == "sky":
@@ -64,14 +73,16 @@ def sky_from_map():
                 if shape["name"] == "sky":
                     # Tiled measures y down from the top of the map, the game measures it up from
                     # the bottom
-                    return map_height - (shape["y"] + shape["height"]), map_height - shape["y"]
+                    return (map_width, map_height - (shape["y"] + shape["height"]),
+                            map_height - shape["y"])
     raise ValueError(f'{MAP_FILE.name} needs a rectangle named "sky" on a layer named "sky" '
                      '(it sets the water line)')
 
 
-# height of the water's surface (the shark can only get above it by jumping) and the top of
-# the world (2600 and 3200 in ocean.tmj). Other files import these from here
-SURFACE_Y, WORLD_HEIGHT = sky_from_map()
+# width of the world, height of the water's surface (the shark can only get above it by
+# jumping) and the top of the world (15360, 3880 and 4480 in ocean.tmj)
+# Other files import these from here
+WORLD_WIDTH, SURFACE_Y, WORLD_HEIGHT = size_from_map()
 
 # the waves reach this far above the water line at most (two sine waves of 6 and 3 pixels,
 # rising and falling WAVE_BOB more), and the sky's fade starts just above them
@@ -88,15 +99,16 @@ def bounding_box(points):
     return arcade.LRBT(min(xs), max(xs), min(ys), max(ys))
 
 
-def rock_color(y):
+def rock_color(y, material):
     """
-    Rock gets darker the deeper it is: blend from the deep color at the sea floor
-    to the shallow color at the surface
+    Rock/sand/wood gets darker the deeper it is: blend from its deep color at the
+    bottom of the world to its shallow color at the surface
     """
+    deep, shallow, _ = MATERIAL_COLORS[material]
     # lerp_3d blends red, green and blue together,
     # and clamp keeps the blend between 0 and 1 for rock that pokes above the water
     blend = arcade.math.clamp(y / SURFACE_Y, 0, 1)
-    red, green, blue = arcade.math.lerp_3d(ROCK_COLOR_DEEP, ROCK_COLOR_SHALLOW, blend)
+    red, green, blue = arcade.math.lerp_3d(deep, shallow, blend)
     return int(red), int(green), int(blue), 255
 
 
@@ -110,13 +122,28 @@ class Triangle:
         """True if the point (x, y) is inside this triangle"""
         # bounding box is checked first because it is cheaper than the
         # full point-in-triangle test and most points fail straight away
-        return self.bounds.point_in_rect((x, y)) and is_point_in_polygon(x, y, self.corners)
+        if not self.bounds.point_in_rect((x, y)):
+            return False
+        # inside means on the same side of all three edges
+        # for each edge, the cross product of the edge with the line from the edge's start to
+        # the point is positive when the point is on its left and negative on its right
+        # this runs thousands of times a frame and is quicker than a general polygon test
+        # like the old point_in_rect or is_point_in_polygon, which checks every edge of the polygon
+        (x1, y1), (x2, y2), (x3, y3) = self.corners
+        side1 = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
+        side2 = (x3 - x2) * (y - y2) - (y3 - y2) * (x - x2)
+        side3 = (x1 - x3) * (y - y3) - (y1 - y3) * (x - x3)
+        all_left = side1 >= 0 and side2 >= 0 and side3 >= 0
+        all_right = side1 <= 0 and side2 <= 0 and side3 <= 0
+        return all_left or all_right
 
 
 class Rock:
     """One rock outline from the map"""
-    def __init__(self, points):
+    def __init__(self, points, material="rock"):
         self.points = points
+        # what it looks like: "rock", "sand" or "wood"
+        self.material = material
         # bounding box: the smallest rectangle around the rock, a cheap first test for collisions
         self.bounds = bounding_box(points)
 
@@ -152,15 +179,21 @@ class Vent:
 
 
 class Level:
-    """Everything from the Tiled map: rock, props, vents, sky, clouds, waves and spawn points"""
+    """
+    Everything from the Tiled map: rock, sand, props, vents, sky, clouds, waves and spawn points
+    """
     def __init__(self):
         # arcade reads the Tiled file and converts every position to game
         # coordinates (y grows upward), so no conversion is needed here
         tile_map = arcade.load_tilemap(MAP_FILE)
         objects = tile_map.object_lists   # shapes and points, by layer name
 
-        self.rocks = [Rock(obj.shape) for obj in objects.get("rock", [])]
+        # each rock outline, with the material it's drawn as (rock unless Tiled says otherwise)
+        self.rocks = [Rock(obj.shape, (obj.properties or {}).get("material", "rock"))
+                      for obj in objects.get("rock", [])]
         self.vents = [Vent(obj) for obj in objects.get("vents", [])]
+        # the sea floor: sand tiles filling the rectangles on the sand layer
+        self.sand = self._build_sand(objects.get("sand", []))
         # pictures placed on the props layer come in as ready-made sprites
         self.props = tile_map.sprite_lists.get("props", arcade.SpriteList())
 
@@ -184,6 +217,7 @@ class Level:
         # the rock, sky and wave drawings never change shape, so build them once here
         # (the waves just slide along, see update)
         self.rock_shapes = self._build_rock_shapes()
+        self.deep_water = self._build_deep_water()
         self.sky = self._build_sky()
         self.waves = self._build_waves()
         self.time = 0.0   # seconds since the level started, for rolling the waves
@@ -216,13 +250,52 @@ class Level:
         # so where rocks overlap (like a stalactite) the fill hides the outline inside
         # and only the outer edge of the combined rock shows
         for rock in self.rocks:
-            shapes.append(create_line_loop(rock.points, ROCK_EDGE_COLOR, 6))
+            edge_color = MATERIAL_COLORS[rock.material][2]
+            shapes.append(create_line_loop(rock.points, edge_color, 6))
 
         for rock in self.rocks:
             points = [corner for triangle in rock.triangles for corner in triangle.corners]
             # each corner gets its own color and then blend between them
-            colors = [rock_color(y) for _, y in points]
+            colors = [rock_color(y, rock.material) for _, y in points]
             shapes.append(create_triangles_filled_with_colors(points, colors))
+        return shapes
+
+    @staticmethod
+    def _build_sand(rectangles):
+        """
+        Fill each rectangle from the sand layer with sand tiles: ones with a wavy top edge
+        along its top row and plain sand below them
+        """
+        # load each tile picture once
+        # every sprite below shares these two textures
+        top_tile = arcade.load_texture(IMAGES / "terrain_sand_top_a.png")
+        fill_tile = arcade.load_texture(IMAGES / "terrain_sand_a.png")
+
+        # SpriteList draws all of its sprites in one batch
+        sand = arcade.SpriteList()
+        for rectangle in rectangles:
+            area = bounding_box(rectangle.shape)
+            # step across the rectangle one tile at a time, then up it one tile at a time
+            for left in range(round(area.left), round(area.right), TILE_SIZE):
+                for bottom in range(round(area.bottom), round(area.top), TILE_SIZE):
+                    # only the top row gets the wavy edge
+                    on_top = bottom + TILE_SIZE >= area.top
+                    # Sprites are positioned by their center so add half a tile
+                    sand.append(arcade.Sprite(top_tile if on_top else fill_tile,
+                                              center_x=left + TILE_SIZE / 2,
+                                              center_y=bottom + TILE_SIZE / 2))
+        return sand
+
+    @staticmethod
+    def _build_deep_water():
+        # one rectangle across the bottom of the world, DEEP_WATER_HEIGHT tall, fading from
+        # dark at the very bottom up to the normal ocean blue at its top edge
+        # corners order: bottom-left, bottom-right, top-right, top-left
+        shapes = ShapeElementList()
+        corners = [(0, 0), (WORLD_WIDTH, 0),
+                   (WORLD_WIDTH, DEEP_WATER_HEIGHT), (0, DEEP_WATER_HEIGHT)]
+        colors = [DEEP_WATER_COLOR + (255,)] * 2 + [BACKGROUND_COLOR + (255,)] * 2
+        shapes.append(create_rectangle_filled_with_colors(corners, colors))
         return shapes
 
     @staticmethod
@@ -414,7 +487,8 @@ class Level:
     # drawing
 
     def draw_sky(self):
-        """The sky and its clouds, behind everything"""
+        """The sky and its clouds, and the dark water at the bottom: behind everything"""
+        self.deep_water.draw()
         self.sky.draw()
         self.clouds.draw()
 
@@ -426,6 +500,10 @@ class Level:
     def draw_rock(self):
         """The caves and rocks"""
         self.rock_shapes.draw()
+
+    def draw_sand(self):
+        """The sand tiles of the sea floor, covering the bottom edges of the rock"""
+        self.sand.draw()
 
     def draw_props(self):
         """The seaweed and rocks placed on the props layer"""

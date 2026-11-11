@@ -22,10 +22,9 @@ import random
 import arcade   # window, sprites, camera, input, text
 from arcade.particles import EmitBurst, Emitter, FadeParticle
 
-from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, FOAM_COLOR, GRAVITY, IMAGES, MAXIMIZED,
-                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SAND_ROWS, SCREEN_HEIGHT, SCREEN_TITLE,
-                       SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED, TILE_SIZE,
-                       WORLD_WIDTH)
+from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, FOAM_COLOR, GRAVITY, MAXIMIZED,
+                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT, SCREEN_TITLE,
+                       SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED)
 
 from shark import Shark
 from fish_spawning import FISH_COUNT, new_fish, spawn_fish
@@ -33,7 +32,8 @@ from seagulls import Flock
 from enemies import EnemyShark
 from hud import Hud
 from bubbles import BubbleField
-from level import SURFACE_Y, WORLD_HEIGHT, Level   # the map, and its water line and top
+# the map, and its size and water line
+from level import SURFACE_Y, WORLD_HEIGHT, WORLD_WIDTH, Level
 from leaderboard import Leaderboard
 from menus import GameOverView, LeaderboardView, MenuView
 
@@ -57,29 +57,6 @@ def fall(drop):
     drop.change_y -= GRAVITY / 60 / 60
 
 
-def build_sea_floor():
-    """Lay rows of sand tiles along the bottom of the world using the two sand textures"""
-    # Load each tile picture once
-    # Every sprite below shares these two textures
-    top_tile = arcade.load_texture(IMAGES / "terrain_sand_top_a.png")   # sand with a wavy top edge
-    # plain sand for the rows underneath
-    fill_tile = arcade.load_texture(IMAGES / "terrain_sand_a.png")
-
-    # A SpriteList draws all of its sprites in one batch, which is faster
-    # than drawing many tiles individually
-    floor = arcade.SpriteList()
-    for column in range(WORLD_WIDTH // TILE_SIZE):   # one column per tile across the world
-        for row in range(SAND_ROWS):                  # stack the rows from the bottom up
-            # only the top row gets the wavy edge
-            texture = top_tile if row == SAND_ROWS - 1 else fill_tile
-            # Sprites are positioned by their center, so add half a tile to the
-            # corner position
-            floor.append(arcade.Sprite(texture,
-                                       center_x=(column + 0.5) * TILE_SIZE,
-                                       center_y=(row + 0.5) * TILE_SIZE))
-    return floor
-
-
 class GameView(arcade.View):
     """
     One game from the shark's first swim until it runs out of health
@@ -93,11 +70,9 @@ class GameView(arcade.View):
         # on_draw then paints the water over the game area
         self.background_color = arcade.color.BLACK
 
-        # sky, clouds, waves, caves, rocks, props, vents and seagulls from the Tiled map
+        # sky, clouds, waves, caves, rocks, sand, props, vents and seagulls from the Tiled map
         # (maps/ocean.tmj)
         self.level = Level()
-        # sand at the bottom
-        self.sea_floor = build_sea_floor()
 
         # start the shark where the map defines it, or center if not
         self.shark = Shark(*self.level.spawn_point("shark_start", (WORLD_WIDTH / 2, SURFACE_Y / 2)))
@@ -336,7 +311,7 @@ class GameView(arcade.View):
         self.bubbles.draw()        # bubbles (behind the rock, so ones inside rock are hidden)
         self.level.draw_waves()    # waves along the water line, in front of the sky's bottom edge
         self.level.draw_rock()     # caves and rocks from the map
-        self.sea_floor.draw()      # sand at the bottom, covering the bottom edge of the rock
+        self.level.draw_sand()     # sand of the sea floor, covering the bottom edge of the rock
         self.level.draw_props()    # seaweed and rocks placed in the map
         self.level.draw_vents()    # glow of the volcanic vents
         self.level.draw_static_objects()  # all static objects
