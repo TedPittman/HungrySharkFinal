@@ -125,7 +125,7 @@ BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make 
 # enemy shark
 ENEMY_SHARK_LENGTH = 200          # bigger than the player's 150 so it reads as a real threat
 ENEMY_SHARK_IDLE_SPEED = 60       # drift speed with no target in range
-ENEMY_SHARK_CRUISE_SPEED = 350    # faster than the player's cruise speed,
+ENEMY_SHARK_CRUISE_SPEED = 300    # just faster than the player's cruise speed (280)
 ENEMY_SHARK_ACCELERATION = 500    # pixels/second^2 speeding up
 ENEMY_SHARK_DECELERATION = 350    # pixels/second^2 slowing down
 ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate
@@ -133,10 +133,25 @@ ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's tur
 # enemy shark damage
 ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
 ENEMY_SHARK_ATTACK_COOLDOWN = 1.0      # seconds between bites on the same contact
-ENEMY_SHARK_SMELL_RADIUS = 1500        # distance at which shark can deteect player
+ENEMY_SHARK_SMELL_RADIUS = 900         # starts chasing a visible player this close (about a screen)
 ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
 ENEMY_SHARK_KNOCKBACK_DISTANCE = 80    # distance that enemy collision knocks player back
 ENEMY_SHARK_KNOCKBACK_SPEED = 600      # pixels/second for knockback
+
+# enemy shark chasing (see EnemyShark.think)
+ENEMY_SHARK_GIVE_UP_RADIUS = 1400      # gives up the chase if the player gets this far away
+ENEMY_SHARK_MAX_CHASE_TIME = 6.0       # or after chasing this many seconds
+ENEMY_SHARK_LOST_SIGHT_TIME = 1.5      # or after rock has hidden the player this many seconds
+ENEMY_SHARK_REARM_TIME = 10.0          # after giving up it won't chase again until the player
+                                       # leaves its smell radius, or this many seconds pass
+ENEMY_SHARK_SIGHT_STEP = 50            # line of sight checks for rock every this many pixels
+ENEMY_SHARK_DETOUR_TIME = 2.0          # seconds a shark stuck on screen swims away from the rock
+
+# enemy shark spawning (see GameView.spawn_enemies)
+ENEMY_SHARK_SPAWN_INTERVAL = 45.0      # seconds between new sharks joining
+ENEMY_SHARK_MAX_COUNT = 4              # never more than this many sharks at once
+ENEMY_SHARK_MIN_SPAWN_DISTANCE = 2000  # sharks (re)spawn at least this far from the player
+ENEMY_SHARK_OFFSCREEN_MARGIN = 200     # how far past the screen edge counts as off screen
 
 # timers
 TIMER_POSITION_X = 285                      # Horizontal position of center of boost timer

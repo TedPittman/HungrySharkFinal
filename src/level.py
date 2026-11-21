@@ -373,6 +373,16 @@ class Level:
                    for rock in self.rocks if rock.bounds.point_in_rect((x, y))
                    for triangle in rock.triangles)
 
+    def clear_line(self, start, end, step):
+        """
+        True if no rock lies on the straight line from start to end (both (x, y))
+        Checks a point every `step` pixels along it, so rock thinner than that can slip through
+        """
+        steps = max(1, int(math.dist(start, end) / step))
+        (x1, y1), (x2, y2) = start, end
+        return not any(self.is_rock(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
+                       for i in range(1, steps))
+
     def keep_out_of_rock(self, sprite):
         """
         Undo whatever part of this frame's turn or move would put the sprite

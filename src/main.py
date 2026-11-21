@@ -22,7 +22,9 @@ import random
 import arcade   # window, sprites, camera, input, text
 from arcade.particles import EmitBurst, Emitter, FadeParticle
 
-from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, FOAM_COLOR, GRAVITY, MAXIMIZED,
+from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, ENEMY_SHARK_MAX_COUNT,
+                       ENEMY_SHARK_MIN_SPAWN_DISTANCE, ENEMY_SHARK_OFFSCREEN_MARGIN,
+                       ENEMY_SHARK_SPAWN_INTERVAL, FOAM_COLOR, GRAVITY, MAXIMIZED,
                        MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT, SCREEN_TITLE,
                        SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED)
 
@@ -88,18 +90,20 @@ class GameView(arcade.View):
         # seagulls flying over the water, for the shark to catch by jumping
         self.seagulls = Flock(self.level)
 
-        self.enemy_list = arcade.SpriteList()
-        # one enemy shark, spawned at a randomly chosen point from the map
-        if self.level.enemy_spawns:
-            x, y = random.choice(self.level.enemy_spawns)
-            self.enemy_list.append(EnemyShark(x, y))
-
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
         # (always a SCREEN_WIDTH x SCREEN_HEIGHT piece of it, scaled to fill the window)
         self.camera = self.window.make_camera(self.shark.position)   # start centered on the shark
         # second camera for the HUD never moves
         self.gui_camera = self.window.make_camera()
+
+        # enemy sharks: one to start, far from the player, and another every
+        # ENEMY_SHARK_SPAWN_INTERVAL seconds (see spawn_enemies)
+        # made after the camera since spawn points must be off screen
+        self.enemy_list = arcade.SpriteList()
+        self.enemy_spawn_timer = 0.0   # 0 means add a shark as soon as there's a spawn point
+        self.spawn_enemies(0.0)
+        self.enemy_labels = {}         # debug mode text showing each shark's state
 
         # Input state kept up to date by event handlers
         self.keys = set()             # keys currently held down
@@ -114,6 +118,59 @@ class GameView(arcade.View):
         self.splashes = []   # bursts of spray where the shark broke the surface (see splash)
 
         self.debugging = self.window.debugging
+
+    def is_off_screen(self, sprite):
+        """True if the sprite is out of view, by at least ENEMY_SHARK_OFFSCREEN_MARGIN"""
+        left, right, bottom, top = self.view_bounds()
+        margin = ENEMY_SHARK_OFFSCREEN_MARGIN
+        return (sprite.right < left - margin or sprite.left > right + margin
+                or sprite.top < bottom - margin or sprite.bottom > top + margin)
+
+    def pick_enemy_spawn(self):
+        """
+        A point from the map's enemy_spawns layer for a shark to (re)spawn at, or None
+        It must be at least ENEMY_SHARK_MIN_SPAWN_DISTANCE from the player and off screen,
+        and points no current shark started from are preferred
+        """
+        left, right, bottom, top = self.view_bounds()
+        margin = ENEMY_SHARK_OFFSCREEN_MARGIN
+        allowed = [point for point in self.level.enemy_spawns
+                   if math.dist(point, self.shark.position) >= ENEMY_SHARK_MIN_SPAWN_DISTANCE
+                   and not (left - margin < point[0] < right + margin
+                            and bottom - margin < point[1] < top + margin)]
+        used = {(enemy.spawn_x, enemy.spawn_y) for enemy in self.enemy_list}
+        unused = [point for point in allowed if tuple(point) not in used]
+        choices = unused or allowed
+        return random.choice(choices) if choices else None
+
+    def spawn_enemies(self, delta_time):
+        """Add a shark every ENEMY_SHARK_SPAWN_INTERVAL seconds, up to ENEMY_SHARK_MAX_COUNT"""
+        if len(self.enemy_list) >= ENEMY_SHARK_MAX_COUNT:
+            return
+        self.enemy_spawn_timer = max(0.0, self.enemy_spawn_timer - delta_time)
+        if self.enemy_spawn_timer > 0.0:
+            return
+        point = self.pick_enemy_spawn()
+        if point is not None:   # none allowed right now: try again next frame
+            self.enemy_list.append(EnemyShark(*point))
+            self.enemy_spawn_timer = ENEMY_SHARK_SPAWN_INTERVAL
+
+    def update_enemies(self, delta_time):
+        """Move every enemy shark, and get stuck ones loose"""
+        self.spawn_enemies(delta_time)
+        for enemy in self.enemy_list:
+            enemy.think(delta_time, self.shark, self.level)
+            enemy.update(delta_time, self.shark)
+            hit_rock = self.level.keep_out_of_rock(enemy)
+            if enemy.check_if_stuck(delta_time, hit_rock):
+                # out of sight it can just come back in somewhere else, but the player
+                # would see that on screen, so there it swims away from the rock instead
+                point = self.pick_enemy_spawn() if self.is_off_screen(enemy) else None
+                if point is not None:
+                    enemy.respawn(*point)
+                else:
+                    enemy.start_detour()
+            enemy.resolve_contact(self.shark, delta_time)
 
     def on_resize(self, width, height):
         # the window was resized or maximized: fit both cameras to its new size
@@ -220,10 +277,7 @@ class GameView(arcade.View):
 
         self.seagulls.update(delta_time, self.view_bounds())
 
-        for enemy in self.enemy_list:
-            enemy.update(delta_time, self.shark)
-            self.level.keep_out_of_rock(enemy)
-            enemy.resolve_contact(self.shark, delta_time)
+        self.update_enemies(delta_time)
 
         self.level.keep_out_of_rock(self.shark)
 
@@ -347,6 +401,16 @@ class GameView(arcade.View):
 
         for enemy in self.enemy_list:
             enemy.draw_hit_box(color=arcade.color.RED, line_thickness=1)
+            # smell radius, yellow while it could start a chase, gray while not re-armed
+            color = arcade.color.YELLOW if enemy.armed else arcade.color.GRAY
+            arcade.draw_circle_outline(enemy.center_x, enemy.center_y, enemy.smell_radius,
+                                       color, 1)
+            # its state above it, e.g. "chase 2.4s"
+            label = self.enemy_labels.setdefault(
+                enemy, arcade.Text("", 0, 0, arcade.color.RED, 14, anchor_x="center"))
+            label.text = f"{enemy.state} {enemy.state_time:.1f}s"
+            label.position = (enemy.center_x, enemy.top + 10)
+            label.draw()
 
 
 class SharkWindow(arcade.Window):

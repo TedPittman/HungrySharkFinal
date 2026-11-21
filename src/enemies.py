@@ -10,16 +10,20 @@ where to go) stays genuinely per-subclass behavior.
 """
 
 import math
+import random
 import arcade
 
 from shark import angle_difference
 
 from constants import (ENEMY_SHARK_ACCELERATION, ENEMY_SHARK_ATTACK_COOLDOWN,
                        ENEMY_SHARK_CRUISE_SPEED, ENEMY_SHARK_DAMAGE, ENEMY_SHARK_DECELERATION,
+                       ENEMY_SHARK_DETOUR_TIME, ENEMY_SHARK_GIVE_UP_RADIUS,
                        ENEMY_SHARK_IDLE_SPEED, ENEMY_SHARK_KNOCKBACK_DISTANCE,
-                       ENEMY_SHARK_KNOCKBACK_SPEED, ENEMY_SHARK_LENGTH, ENEMY_SHARK_PUSH_SPEED,
-                       ENEMY_SHARK_TURN_RATE, ENEMY_SHARK_SMELL_RADIUS, FLOOR_Y, IMAGES,
-                       SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT)
+                       ENEMY_SHARK_KNOCKBACK_SPEED, ENEMY_SHARK_LENGTH,
+                       ENEMY_SHARK_LOST_SIGHT_TIME, ENEMY_SHARK_MAX_CHASE_TIME,
+                       ENEMY_SHARK_PUSH_SPEED, ENEMY_SHARK_REARM_TIME, ENEMY_SHARK_SIGHT_STEP,
+                       ENEMY_SHARK_SMELL_RADIUS, ENEMY_SHARK_TURN_RATE, FLOOR_Y, IMAGES,
+                       SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, STUCK_FRACTION, STUCK_TIME)
 from level import SURFACE_Y, WORLD_WIDTH
 
 
@@ -199,8 +203,23 @@ class Enemy(arcade.Sprite):
         self.angle = -math.degrees(self.heading)
 
 
+# what an EnemyShark is doing (EnemyShark.state)
+PATROL = "patrol"   # drifting back to its spawn point
+CHASE = "chase"     # swimming at the player
+DETOUR = "detour"   # stuck on rock where the player can see it, swimming away from the rock
+
+
 class EnemyShark(Enemy):
-    """Chases and bites the player when in range, drifting back to its spawn otherwise"""
+    """
+    Patrols near its spawn point and chases the player when it can smell and see it
+
+    It gives up the chase when the player gets far enough away, hides behind rock or the
+    chase goes on too long. After giving up it won't chase again until the player has left
+    its smell radius (or ENEMY_SHARK_REARM_TIME passes), so it can be shaken off
+
+    The game calls think() before update() to pick the state, and check_if_stuck() after
+    the level has kept it out of rock
+    """
 
     def __init__(self, x, y):
         super().__init__(x, y, picture=IMAGES / SHARK_IMAGE, length=ENEMY_SHARK_LENGTH,
@@ -217,12 +236,99 @@ class EnemyShark(Enemy):
         self.smell_radius = ENEMY_SHARK_SMELL_RADIUS    # distance that player is detected
         self.spawn_x, self.spawn_y = x, y               # spawn location
 
-    def choose_target(self, player):
-        distance_to_player = math.hypot(player.center_x - self.center_x,
-                                        player.center_y - self.center_y)
+        self.state = PATROL
+        self.state_time = 0.0       # seconds spent in the current state
+        self.lost_sight_time = 0.0  # seconds in a row rock has hidden the player during a chase
+        self.armed = True           # False after giving up, until it may chase again
+        self.rearm_time = 0.0       # seconds left until it re-arms even with the player near
+        self.detour_heading = 0.0   # heading to swim away from rock on during a DETOUR
+        self.stuck_time = 0.0       # seconds in a row rock has held it nearly still
 
-        if distance_to_player < self.smell_radius:
-            return player.center_x, player.center_y, self.cruise_speed   # chase
+    def respawn(self, x, y):
+        """Put the shark back in at a new spawn point, patrolling and calm"""
+        self.center_x, self.center_y = x, y
+        self.spawn_x, self.spawn_y = x, y
+        self.speed = 0.0
+        self.previous = (x, y, self.heading, self.facing_left)
+        self.stuck_time = 0.0
+        self.knockback_remaining = 0.0
+        self._set_state(PATROL)
+
+    def _set_state(self, state):
+        self.state = state
+        self.state_time = 0.0
+        self.lost_sight_time = 0.0
+
+    def _give_up(self):
+        """Stop chasing, and don't chase again until re-armed"""
+        self._set_state(PATROL)
+        self.armed = False
+        self.rearm_time = ENEMY_SHARK_REARM_TIME
+
+    def think(self, delta_time, player, level):
+        """Pick this frame's state, called before update()"""
+        self.state_time += delta_time
+        distance = math.dist(self.position, player.position)
+
+        if self.state == CHASE:
+            # rock between them: count how long the player has been hidden
+            if level.clear_line(self.position, player.position, ENEMY_SHARK_SIGHT_STEP):
+                self.lost_sight_time = 0.0
+            else:
+                self.lost_sight_time += delta_time
+
+            if (distance > ENEMY_SHARK_GIVE_UP_RADIUS
+                    or self.state_time > ENEMY_SHARK_MAX_CHASE_TIME
+                    or self.lost_sight_time > ENEMY_SHARK_LOST_SIGHT_TIME):
+                self._give_up()
+
+        elif self.state == DETOUR:
+            if self.state_time > ENEMY_SHARK_DETOUR_TIME:
+                self._give_up()
+
+        else:   # PATROL
+            if not self.armed:
+                # re-arm once the player has left, or after a while anyway
+                self.rearm_time -= delta_time
+                if distance > self.smell_radius or self.rearm_time <= 0.0:
+                    self.armed = True
+            # only start a chase it can see, so it doesn't charge into rock
+            elif (distance < self.smell_radius and
+                  level.clear_line(self.position, player.position, ENEMY_SHARK_SIGHT_STEP)):
+                self._set_state(CHASE)
+
+    def check_if_stuck(self, delta_time, hit_rock):
+        """
+        True once rock has held the shark nearly still for STUCK_TIME seconds
+        (same rule as the player's Shark.check_if_stuck)
+        Called after the level has kept it out of rock, hit_rock is what that returned
+        """
+        old_x, old_y, _, _ = self.previous
+        moved = math.dist((old_x, old_y), self.position)
+        if hit_rock and moved < STUCK_FRACTION * self.speed * delta_time:
+            self.stuck_time += delta_time
+        else:
+            self.stuck_time = 0.0
+
+        if self.stuck_time >= STUCK_TIME:
+            self.stuck_time = 0.0
+            return True
+        return False
+
+    def start_detour(self):
+        """Turn away from the rock it's stuck on (roughly back the way it came) and swim off"""
+        self.detour_heading = self.heading + math.pi + random.uniform(-0.6, 0.6)
+        self._set_state(DETOUR)
+
+    def choose_target(self, player):
+        if self.state == CHASE:
+            return player.center_x, player.center_y, self.cruise_speed
+
+        if self.state == DETOUR:
+            # a point far off along the detour heading
+            return (self.center_x + math.cos(self.detour_heading) * 1000,
+                    self.center_y + math.sin(self.detour_heading) * 1000,
+                    self.cruise_speed / 2)
 
         return self.spawn_x, self.spawn_y, self.idle_speed   # drift back toward spawn
 
