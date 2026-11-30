@@ -75,7 +75,7 @@ FISH_1_IMAGE_FACES_LEFT = True
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
 SHARK_IDLE_SPEED = 45     # gentle drift when there's no input (never fully stops)
 SHARK_CRUISE_SPEED = 280  # normal top speed in pixels per second
-SHARK_ACCELERATION = 650  # how quickly speed rises in pixels per second
+SHARK_ACCELERATION = 550  # how quickly speed rises in pixels per second
 SHARK_DECELERATION = 420  # how quickly speed falls in pixels per second
 SHARK_TURN_RATE = 3.6     # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
@@ -118,7 +118,7 @@ FISH_SCORE = 100          # Score achieved by eating a fish
 
 # boosting
 MAX_BOOST = 5             # Max number of seconds player can boost for consecutively
-BOOST_SPEED = 560         # top speed while boosting
+BOOST_SPEED = 450         # top speed while boosting
 COOLDOWN = 5              # Cooldown time before boost begins to recharge
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 
@@ -133,24 +133,38 @@ ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's tur
 # enemy shark damage
 ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
 ENEMY_SHARK_ATTACK_COOLDOWN = 1.0      # seconds between bites on the same contact
-ENEMY_SHARK_SMELL_RADIUS = 900         # starts chasing a visible player this close (about a screen)
 ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
 ENEMY_SHARK_KNOCKBACK_DISTANCE = 80    # distance that enemy collision knocks player back
 ENEMY_SHARK_KNOCKBACK_SPEED = 600      # pixels/second for knockback
 
-# enemy shark chasing (see EnemyShark.think)
-ENEMY_SHARK_GIVE_UP_RADIUS = 1400      # gives up the chase if the player gets this far away
-ENEMY_SHARK_MAX_CHASE_TIME = 6.0       # or after chasing this many seconds
-ENEMY_SHARK_LOST_SIGHT_TIME = 1.5      # or after rock has hidden the player this many seconds
-ENEMY_SHARK_REARM_TIME = 10.0          # after giving up it won't chase again until the player
-                                       # leaves its smell radius, or this many seconds pass
+# enemy shark chasing 
+# it starts a chase when it's on screen and can see the player, and gives up once it's
+# off screen (by ENEMY_SHARK_OFFSCREEN_MARGIN)
+ENEMY_SHARK_LOST_SIGHT_TIME = 1.5      # or after it can't see the player or reach any point
+                                       # on the player's trail for this many seconds
 ENEMY_SHARK_SIGHT_STEP = 50            # line of sight checks for rock every this many pixels
-ENEMY_SHARK_DETOUR_TIME = 2.0          # seconds a shark stuck on screen swims away from the rock
+ENEMY_SHARK_HALF_WIDTH = 30            # half the shark's thickness (fins included): it only swims
+                                       # straight at something when a path this wide is clear
+ENEMY_SHARK_RETARGET_TIME = 0.15       # seconds between picking what to swim at during a chase
+ENEMY_SHARK_CORNER_SLOWDOWN = 0.2      # slows to this fraction of its speed for a sharp turn
+                                       # (slower = tighter turns, so it doesn't swing into rock)
+
+# the player's trail, which enemy sharks follow around corners (see Shark.record_trail)
+SHARK_TRAIL_SPACING = 60               # a point every this many pixels
+SHARK_TRAIL_POINTS = 30                # only the newest this many are kept
+
+# enemy shark patrolling (see EnemyShark and the map's patrol layer)
+ENEMY_SHARK_PATROL_SPEED = 150         # swimming speed around its route
+ENEMY_SHARK_RETURN_SPEED = 200         # swimming speed back along its trail after a chase
+ENEMY_SHARK_WAYPOINT_RADIUS = 80       # this close to a route corner or trail point counts as there
+ENEMY_SHARK_TRAIL_SPACING = 60         # while chasing it drops a trail point this many pixels apart
 
 # enemy shark spawning (see GameView.spawn_enemies)
 ENEMY_SHARK_SPAWN_INTERVAL = 45.0      # seconds between new sharks joining
-ENEMY_SHARK_MAX_COUNT = 4              # never more than this many sharks at once
-ENEMY_SHARK_MIN_SPAWN_DISTANCE = 2000  # sharks (re)spawn at least this far from the player
+ENEMY_SHARK_MAX_COUNT = 4              # never more than this many sharks at once (and never
+                                       # more than one per patrol route)
+ENEMY_SHARK_MIN_SPAWN_DISTANCE = 2000  # sharks (re)spawn at a route corner at least this far
+                                       # from the player
 ENEMY_SHARK_OFFSCREEN_MARGIN = 200     # how far past the screen edge counts as off screen
 
 # timers

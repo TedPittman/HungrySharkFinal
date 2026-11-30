@@ -112,6 +112,20 @@ def rock_color(y, material):
     return int(red), int(green), int(blue), 255
 
 
+def crosses_outline(start, end, outline):
+    """True if the line from start to end crosses any edge of the outline (a list of corners)"""
+    def side(a, b, c):
+        # which side of the line a->b the point c is on: positive left, negative right
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    for i, corner in enumerate(outline):
+        next_corner = outline[(i + 1) % len(outline)]
+        # the two lines cross when each one's ends are on opposite sides of the other
+        if (side(start, end, corner) * side(start, end, next_corner) < 0
+                and side(corner, next_corner, start) * side(corner, next_corner, end) < 0):
+            return True
+    return False
+
+
 class Triangle:
     """One small triangle of a rock with its bounding box for quick collision checks"""
     def __init__(self, corners):
@@ -205,9 +219,12 @@ class Level:
         # named points from the spawns layer, e.g. {"shark_start": (4480, 1300)}
         self.spawns = {obj.name: obj.shape for obj in objects.get("spawns", [])}
 
-        # potential enemy spawn points
-        self.enemy_spawns = [obj.shape for obj in objects.get("enemy_spawns", [])
-                             if obj.name and obj.name.startswith("spawn")]
+        # enemy shark patrol routes: each polygon on the patrol layer is a loop one shark
+        # swims around, and its corners are where that shark can spawn
+        self.patrol_routes = [list(obj.shape) for obj in objects.get("patrol", [])]
+        # invisible walls only enemy sharks bump into and can't see through, drawn across the
+        # entrances of places they stay out of (the cave, the grotto, the abyss)
+        self.shark_barriers = [Rock(obj.shape) for obj in objects.get("shark_keep_out", [])]
 
         # clouds and seagulls are pictures placed in the map, which also come in as sprites
         # (the seagull sprites are where each seagull starts, see seagulls.py)
@@ -222,12 +239,25 @@ class Level:
         self.waves = self._build_waves()
         self.time = 0.0   # seconds since the level started, for rolling the waves
 
+        self._check_patrol_routes()
+
     def spawn_point(self, name, default):
         """
         Position of a named point in the spawns layer,
         or default if the map doesn't have one with that name
         """
         return self.spawns.get(name, default)
+
+    def _check_patrol_routes(self):
+        # a patrol route should never cross rock, or the shark following it gets stuck:
+        # print which leg does so it can be fixed in Tiled
+        for number, route in enumerate(self.patrol_routes, start=1):
+            for i, start in enumerate(route):
+                end = route[(i + 1) % len(route)]
+                if not self.clear_line(start, end, 20, shark_barriers=True):
+                    print(f"warning: patrol route {number} crosses rock or a shark_keep_out "
+                          f"barrier between corners "
+                          f"{i} and {(i + 1) % len(route)}")
 
     # building the drawings
 
@@ -345,11 +375,13 @@ class Level:
 
     # collisions
 
-    def _rock_near(self, area):
+    def _rock_near(self, area, shark_barriers=False):
         # The rock triangles and rock corners in or touching `area` (an LRBT rectangle)
         # Collision checks only look at these instead of every rock in the map
+        # shark_barriers=True counts the shark_keep_out barriers as rock too
         triangles, corners = [], []
-        for rock in self.rocks:
+        rocks = self.rocks + self.shark_barriers if shark_barriers else self.rocks
+        for rock in rocks:
             if rock.bounds.overlaps(area):
                 triangles += [triangle for triangle in rock.triangles
                               if triangle.bounds.overlaps(area)]
@@ -373,17 +405,38 @@ class Level:
                    for rock in self.rocks if rock.bounds.point_in_rect((x, y))
                    for triangle in rock.triangles)
 
-    def clear_line(self, start, end, step):
+    def clear_line(self, start, end, step, shark_barriers=False):
         """
         True if no rock lies on the straight line from start to end (both (x, y))
         Checks a point every `step` pixels along it, so rock thinner than that can slip through
+        shark_barriers=True also counts the shark_keep_out barriers, which are checked
+        edge by edge since they're usually thinner than `step`
         """
+        if shark_barriers and any(crosses_outline(start, end, barrier.points)
+                                  for barrier in self.shark_barriers):
+            return False
         steps = max(1, int(math.dist(start, end) / step))
         (x1, y1), (x2, y2) = start, end
         return not any(self.is_rock(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
                        for i in range(1, steps))
 
-    def keep_out_of_rock(self, sprite):
+    def clear_path(self, start, end, half_width, step, shark_barriers=False):
+        """
+        True if something half_width either side of center could go straight from start to
+        end without touching rock: the center line and the two lines along its edges are clear
+        """
+        if not self.clear_line(start, end, step, shark_barriers):
+            return False   # the center line is the cheapest test and fails most often
+        length = math.dist(start, end) or 1.0
+        # a sideways step of half_width, at right angles to the line
+        side_x = -(end[1] - start[1]) / length * half_width
+        side_y = (end[0] - start[0]) / length * half_width
+        return all(self.clear_line((start[0] + sign * side_x, start[1] + sign * side_y),
+                                   (end[0] + sign * side_x, end[1] + sign * side_y),
+                                   step, shark_barriers)
+                   for sign in (1, -1))
+
+    def keep_out_of_rock(self, sprite, shark_barriers=False):
         """
         Undo whatever part of this frame's turn or move would put the sprite
         into rock
@@ -401,6 +454,7 @@ class Level:
         update, heading, facing_left and face_heading()
         Returns True if rock got in the way of any of the turn or move
         (the shark uses that to notice when it's stuck, fish use it to pick a new path)
+        shark_barriers=True treats the shark_keep_out barriers as rock too (enemy sharks)
         """
         old_x, old_y, old_heading, old_facing_left = sprite.previous
         new_x, new_y = sprite.center_x, sprite.center_y
@@ -417,7 +471,7 @@ class Level:
         radius = max(math.dist(point, (old_x, old_y)) for point in outline)
         reach = arcade.LRBT(old_x - radius + min(move_x, 0), old_x + radius + max(move_x, 0),
                             old_y - radius + min(move_y, 0), old_y + radius + max(move_y, 0))
-        near = self._rock_near(reach)
+        near = self._rock_near(reach, shark_barriers)
 
         # 1. if this frame's turn swung the sprite into rock undo the turn
         turn_blocked = self._overlaps(outline, *near)

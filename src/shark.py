@@ -16,7 +16,8 @@ from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SP
                        SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
                        SHARK_EAT_HIT_BOX_POINTS, SHARK_IDLE_SPEED, SHARK_IMAGE,
                        SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TAIL_BEATS_CRUISE,
-                       SHARK_TAIL_BEATS_IDLE, SHARK_TURN_RATE, STUCK_FRACTION, STUCK_TIME,
+                       SHARK_TAIL_BEATS_IDLE, SHARK_TRAIL_POINTS, SHARK_TRAIL_SPACING,
+                       SHARK_TURN_RATE, STUCK_FRACTION, STUCK_TIME,
                        TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WATER_ENTRY_DAMPING)
 from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
 
@@ -115,6 +116,8 @@ class Shark(arcade.Sprite):
         # getting unstuck (see check_if_stuck)
         self.stuck_time = 0.0               # seconds rock has kept the shark from getting anywhere
         self.escape_time = None             # seconds since it started backing out, or None
+        self.trail = [(x, y)]               # recent positions, newest last, for enemy sharks to
+                                            # follow around corners (see record_trail)
         self.turn_tries = 0                 # turn-around attempts since it started backing out
 
         # Timers to track boost and cooldown
@@ -183,6 +186,17 @@ class Shark(arcade.Sprite):
         self.health = min(self.health + change, MAX_HEALTH)
         # Shark dies when health reaches 0: the game checks every frame
         # and shows the game over screen
+
+    def record_trail(self):
+        """
+        Add the shark's position to its trail once it's SHARK_TRAIL_SPACING from the last
+        point, keeping only the newest SHARK_TRAIL_POINTS (same idea as the fish's debug trail)
+        Enemy sharks that can't swim straight at the player follow this instead. The player
+        swam through all of it, so it's open water. Called once the move is final
+        """
+        if math.dist(self.trail[-1], self.position) > SHARK_TRAIL_SPACING:
+            self.trail.append(self.position)
+            del self.trail[:-SHARK_TRAIL_POINTS]
 
     def add_score(self, amount):
         """Add score to the player's total"""
