@@ -447,6 +447,17 @@ class Level:
         self._drift_clouds(delta_time)
         self._run_vents(delta_time, shark, bubbles, view)
 
+    def mine_touching(self, sprite):
+        """
+        The mine sprite (an enemy) swam into, or None
+        The mine goes off: it's gone from the map and the game takes care of the enemy
+        """
+        for obj in arcade.check_for_collision_with_list(sprite, self.static_objects):
+            if isinstance(obj, Mine):
+                obj.remove_from_sprite_lists()
+                return obj
+        return None
+
     def _roll_waves(self):
         # every wave slides along by its speed and the whole surface rises and falls a little
         # sliding by a whole WAVE_LENGTH looks the same as not sliding, so % WAVE_LENGTH keeps it in

@@ -22,9 +22,11 @@ import random
 import arcade   # window, sprites, camera, input, text
 from arcade.particles import EmitBurst, Emitter, FadeParticle
 
-from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, FOAM_COLOR, GRAVITY, MAXIMIZED,
-                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT, SCREEN_TITLE,
-                       SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED)
+from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, ENEMY_SHARK_KILL_SCORE,
+                       ENEMY_SHARK_RESPAWN_TIME, ENEMY_SHARK_SPAWN_DISTANCE, FOAM_COLOR, GRAVITY,
+                       MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT,
+                       SCREEN_TITLE, SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED,
+                       SPLASH_MIN_SPEED)
 
 from shark import Shark
 from fish_spawning import FISH_COUNT, new_fish, spawn_fish
@@ -90,9 +92,9 @@ class GameView(arcade.View):
 
         self.enemy_list = arcade.SpriteList()
         # one enemy shark, spawned at a randomly chosen point from the map
-        if self.level.enemy_spawns:
-            x, y = random.choice(self.level.enemy_spawns)
-            self.enemy_list.append(EnemyShark(x, y))
+        self.spawn_enemy()
+        # seconds until a new enemy shark appears after a mine got the last one (0: none coming)
+        self.enemy_respawn_time = 0.0
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
@@ -114,6 +116,23 @@ class GameView(arcade.View):
         self.splashes = []   # bursts of spray where the shark broke the surface (see splash)
 
         self.debugging = self.window.debugging
+
+    def spawn_enemy(self):
+        """
+        One enemy shark at a random spawn point from the map's enemy_spawns layer, at least
+        ENEMY_SHARK_SPAWN_DISTANCE from the player so it doesn't appear right on top of them
+        (the farthest spawn point if none are that far)
+        """
+        spawns = self.level.enemy_spawns
+        if not spawns:
+            return
+        far_enough = [point for point in spawns
+                      if math.dist(point, self.shark.position) >= ENEMY_SHARK_SPAWN_DISTANCE]
+        if far_enough:
+            x, y = random.choice(far_enough)
+        else:
+            x, y = max(spawns, key=lambda point: math.dist(point, self.shark.position))
+        self.enemy_list.append(EnemyShark(x, y))
 
     def on_resize(self, width, height):
         # the window was resized or maximized: fit both cameras to its new size
@@ -220,10 +239,7 @@ class GameView(arcade.View):
 
         self.seagulls.update(delta_time, self.view_bounds())
 
-        for enemy in self.enemy_list:
-            enemy.update(delta_time, self.shark)
-            self.level.keep_out_of_rock(enemy)
-            enemy.resolve_contact(self.shark, delta_time)
+        self.update_enemies(delta_time)
 
         self.level.keep_out_of_rock(self.shark)
 
@@ -246,6 +262,30 @@ class GameView(arcade.View):
         # out of health: the game stops here and the game over screen takes over
         if self.shark.health <= 0:
             self.window.show_game_over(self)
+
+    def update_enemies(self, delta_time):
+        """Move the enemies, let them bite, and take out any that swam into a mine"""
+        # a copy of the list because a mine can take an enemy out of it
+        for enemy in list(self.enemy_list):
+            enemy.update(delta_time, self.shark)
+            # undo any move into rock and back the enemy out if rock has it stuck
+            enemy.check_if_stuck(delta_time, self.level.keep_out_of_rock(enemy))
+
+            # swam into a mine: it's gone, the player scores for luring it there
+            # and another one appears somewhere else after a while
+            if self.level.mine_touching(enemy):
+                enemy.remove_from_sprite_lists()
+                self.shark.add_score(ENEMY_SHARK_KILL_SCORE)
+                self.enemy_respawn_time = ENEMY_SHARK_RESPAWN_TIME
+                continue
+
+            enemy.resolve_contact(self.shark, delta_time)
+
+        # a mine got the enemy shark: another one appears once the timer runs out
+        if self.enemy_respawn_time > 0:
+            self.enemy_respawn_time -= delta_time
+            if self.enemy_respawn_time <= 0:
+                self.spawn_enemy()
 
     def splash(self, speed):
         """

@@ -71,6 +71,12 @@ SHARK_TAIL_BEATS_CRUISE = 2.2 # tail beats per second at cruise speed (faster wh
 FISH_1_IMAGE = "fish_1.webp"
 FISH_1_IMAGE_FACES_LEFT = True
 
+# fish tail animation (made the same way as the shark's see tail_animation.py)
+FISH_TAIL_START = 0.45        # fish's tail is a bigger part of its body so it bends further forward
+FISH_TAIL_TURN = 75           # degrees the tail fin turns at each sweep end
+FISH_TAIL_BEATS_IDLE = 2.0    # tail beats per second while swimming around
+FISH_TAIL_BEATS_FLEE = 5.0    # tail beats per second at flee speed
+
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
 SHARK_IDLE_SPEED = 45     # gentle drift when there's no input (never fully stops)
@@ -124,19 +130,37 @@ BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make 
 
 # enemy shark
 ENEMY_SHARK_LENGTH = 200          # bigger than the player's 150 so it reads as a real threat
-ENEMY_SHARK_IDLE_SPEED = 60       # drift speed with no target in range
-ENEMY_SHARK_CRUISE_SPEED = 350    # faster than the player's cruise speed,
+ENEMY_SHARK_IDLE_SPEED = 110      # lazy patrol speed near its spawn point, and heading back to it
+ENEMY_SHARK_CRUISE_SPEED = 320    # chasing: a little faster than the player's cruise speed (280)
+                                  # and much slower than boost (560)
 ENEMY_SHARK_ACCELERATION = 500    # pixels/second^2 speeding up
 ENEMY_SHARK_DECELERATION = 350    # pixels/second^2 slowing down
-ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate
+ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate (3.6), so
+                                  # the player can dodge it with a sharp turn
+
+# enemy shark chasing
+ENEMY_SHARK_SMELL_RADIUS = 900         # starts chasing a player this close: just past edge of
+                                       # screen
+ENEMY_SHARK_GIVE_UP_RADIUS = 1250      # once chasing, keeps on until the player is this far away
+ENEMY_SHARK_TERRITORY = 3000           # heads home if a chase takes it this far from its spawn
+ENEMY_SHARK_PATROL_DISTANCE = 400      # swims back and forth this far either side of its spawn
+ENEMY_SHARK_RETREAT_TIME = 1.0         # after a bite it swims away this many seconds before
+                                       # coming back, so it can't bite over and over while stuck
+                                       # to user
 
 # enemy shark damage
 ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
 ENEMY_SHARK_ATTACK_COOLDOWN = 1.0      # seconds between bites on the same contact
-ENEMY_SHARK_SMELL_RADIUS = 1500        # distance at which shark can deteect player
 ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
 ENEMY_SHARK_KNOCKBACK_DISTANCE = 80    # distance that enemy collision knocks player back
 ENEMY_SHARK_KNOCKBACK_SPEED = 600      # pixels/second for knockback
+
+# enemy shark and mines: it chases straight through mines, so the player can lure it into one
+ENEMY_SHARK_KILL_SCORE = 500           # score for luring the enemy shark into a mine
+ENEMY_SHARK_RESPAWN_TIME = 20          # seconds after a mine kills/despawns it before another one
+                                       # appears
+ENEMY_SHARK_SPAWN_DISTANCE = 1000      # enemy sharks appear at a spawn point at least this far
+                                       # from the player, out of sight
 
 # timers
 TIMER_POSITION_X = 285                      # Horizontal position of center of boost timer
