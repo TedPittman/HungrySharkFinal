@@ -248,8 +248,11 @@ SPEED_GAUGE_BOTTOM = 80
 DEPTH_GAUGE_BOTTOM = 120
 
 # score listing position
-SCORE_POSITION_X = SCREEN_WIDTH - 100
-SCORE_POSITION_Y = SCREEN_HEIGHT - 20
+SCORE_POSITION_X = SCREEN_WIDTH - 20        # distance from right of screen
+SCORE_POSITION_Y = SCREEN_HEIGHT - 30       # distance from top of screen
+
+CLOCK_POSITION_X = SCORE_POSITION_X         # aligned with score
+CLOCK_POSITION_Y = SCORE_POSITION_Y - 20    # vertical gap between score and clock
 
 # Icon image files
 DEPTH_ICON = "depth_icon.png"

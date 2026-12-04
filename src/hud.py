@@ -8,9 +8,9 @@ import math
 import arcade
 
 from constants import (BAR_COLOR, BAR_HEIGHT, BAR_LEFT, BAR_WIDTH, BOOST_COLOR, BOOST_SPEED,
-                       CONTROLS_HEIGHT, CONTROLS_TEXT, DEPTH_GAUGE_BOTTOM, DEPTH_ICON,
-                       DEPTH_ICON_IMAGE_BOUNDS, HEALTH_GAUGE_BOTTOM, HEALTH_ICON,
-                       HEALTH_ICON_IMAGE_BOUNDS, IMAGES, MAX_HEALTH, PANEL_COLOR, PANEL_HEIGHT,
+                       CLOCK_POSITION_X, CLOCK_POSITION_Y, CONTROLS_HEIGHT, CONTROLS_TEXT, 
+                       DEPTH_GAUGE_BOTTOM, DEPTH_ICON,DEPTH_ICON_IMAGE_BOUNDS, HEALTH_GAUGE_BOTTOM, 
+                       HEALTH_ICON, HEALTH_ICON_IMAGE_BOUNDS, IMAGES, MAX_HEALTH, PANEL_COLOR, PANEL_HEIGHT,
                        PANEL_LEFT, PANEL_WIDTH, PIXELS_PER_METER, SCORE_POSITION_X,
                        SCORE_POSITION_Y, SCREEN_HEIGHT, SCREEN_WIDTH, SMALL_PANEL_WIDTH,
                        SPEED_COLOR, SPEED_GAUGE_BOTTOM, SPEED_ICON, SPEED_ICON_IMAGE_BOUNDS,
@@ -21,12 +21,6 @@ class Hud:
     """The gauges, score and controls strip, drawn on top of the game every frame"""
     def __init__(self, shark):
         self.shark = shark
-
-        # NOT READY YET
-        # self.highscore_label = arcade.Text(f"Highscore: {0}", SCREEN_WIDTH - 100,
-        #                                    SCREEN_HEIGHT - 40, TEXT_COLOR, 12, bold=True,
-        #                                    anchor_y="center")
-
         # Controls text drawn at bottom of screen
         self.controls_text = arcade.Text(CONTROLS_TEXT, SCREEN_WIDTH / 2, CONTROLS_HEIGHT / 2,
                                          TEXT_COLOR, 12, anchor_x="center", anchor_y="center")
@@ -49,7 +43,9 @@ class Hud:
                                        SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM + PANEL_HEIGHT / 2 + 1,
                                        TEXT_COLOR, 12, bold=True, anchor_y="center")
         self.score_tracker = arcade.Text("", SCORE_POSITION_X, SCORE_POSITION_Y,
-                                         TEXT_COLOR, 12, bold=True, anchor_y="center")
+                                         TEXT_COLOR, 12, bold=True, anchor_x="right")
+        self.game_clock = arcade.Text("", CLOCK_POSITION_X, CLOCK_POSITION_Y,
+                                         TEXT_COLOR, 12, bold=True, anchor_x="right")
 
     def draw_hud(self):
         """Draw all elements of the hud"""
@@ -57,6 +53,7 @@ class Hud:
         self.draw_health_gauge()
         self.draw_depth_gauge()
         self.draw_score_tracker()
+        self.draw_game_clock()
         self.draw_controls()
         self.shark.boost_timer.draw()
 
@@ -67,6 +64,15 @@ class Hud:
 
         # Draw score tracker
         self.score_tracker.draw()
+
+    def draw_game_clock(self):
+        """draw a clock that indicates time alive"""
+        # Update the game clock
+        minutes, seconds = divmod(int(self.shark.time_alive), 60)
+        self.game_clock.text = f"{minutes}:{seconds:02d}"
+
+        # Draw the game clock
+        self.game_clock.draw()
 
     def draw_speed_gauge(self):
         """A bar in the top-left corner that fills up as the shark speeds up"""
