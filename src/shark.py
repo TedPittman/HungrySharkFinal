@@ -10,9 +10,9 @@ from arcade import hitbox
 from hud import Timer
 from tail_animation import make_swim_frames
 from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SPEED,
-                       BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FISH_HEALTH, FLOOR_Y, 
+                       BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FISH_HEALTH_BONUS, FLOOR_Y, 
                        GRAVITY, HUNGER_GROWTH, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH,
-                       PIXELS_PER_METER, SEAGULL_SCORE,
+                       PIXELS_PER_METER, SEAGULL_SCORE, SEAGULL_HEALTH_BONUS,
                        SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
                        SHARK_EAT_HIT_BOX_POINTS, SHARK_IDLE_SPEED, SHARK_IMAGE,
                        SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TAIL_BEATS_CRUISE,
@@ -173,14 +173,14 @@ class Shark(arcade.Sprite):
         for _ in self.bite(fish_list):
             self.fish_eaten += 1
 
-            self.add_score(FISH_SCORE)        # add score
-            self.update_health(FISH_HEALTH)   # feed the shark
+            self.add_score(FISH_SCORE)              # add score
+            self.update_health(FISH_HEALTH_BONUS)   # feed the shark
 
     def eat_seagulls(self, seagull_list):
         """Eat any seagulls at the shark's mouth (they're in the sky, so it has to jump)"""
         for _ in self.bite(seagull_list):
             self.add_score(SEAGULL_SCORE)
-            self.update_health(SEAGULL_SCORE)
+            self.update_health(SEAGULL_HEALTH_BONUS)
 
     def update_health(self, change):
         """Increases or decreases health of the shark by a given value"""
@@ -188,15 +188,15 @@ class Shark(arcade.Sprite):
         # Shark dies when health reaches 0: the game checks every frame
         # and shows the game over screen
 
+    def add_score(self, amount):
+        """Add score to the player's total"""
+        self.score += amount
+
     def record_trail(self):
         """Keeps a trail of points every 60 pixels. Only stores 30 points"""
         if math.dist(self.trail[-1], self.position) > SHARK_TRAIL_SPACING:
             self.trail.append(self.position)
             del self.trail[:-SHARK_TRAIL_POINTS]    # deletes all except 30
-
-    def add_score(self, amount):
-        """Add score to the player's total"""
-        self.score += amount
 
     # same arguments as arcade.Sprite.update, which pylint flags
     # pylint: disable-next=keyword-arg-before-vararg
