@@ -6,24 +6,22 @@ import math
 import arcade
 
 from shark import Shark, angle_difference, point_along_heading
+from tail_animation import beat_tail, make_swim_frames, swim_frame
 
-from constants import (BACK_OUT_GIVE_UP, BACK_OUT_TIME,
-                       ENEMY_SHARK_ACCELERATION, ENEMY_SHARK_ATTACK_COOLDOWN,
-                       ENEMY_SHARK_CORNER_SLOWDOWN,
-                       ENEMY_SHARK_CRUISE_SPEED, ENEMY_SHARK_DAMAGE, ENEMY_SHARK_DECELERATION,
-                       ENEMY_SHARK_HALF_WIDTH,
+from constants import (BACK_OUT_GIVE_UP, BACK_OUT_TIME, ENEMY_SHARK_ACCELERATION,
+                       ENEMY_SHARK_ATTACK_COOLDOWN, ENEMY_SHARK_BITE_RECOIL,
+                       ENEMY_SHARK_CORNER_SLOWDOWN, ENEMY_SHARK_CRUISE_SPEED, ENEMY_SHARK_DAMAGE,
+                       ENEMY_SHARK_DECELERATION, ENEMY_SHARK_HALF_WIDTH,
                        ENEMY_SHARK_KNOCKBACK_DISTANCE, ENEMY_SHARK_KNOCKBACK_SPEED,
-                       ENEMY_SHARK_LENGTH,
-                       ENEMY_SHARK_LOST_SIGHT_TIME, ENEMY_SHARK_LUNGE_AIM,
-                       ENEMY_SHARK_LUNGE_COOLDOWN, ENEMY_SHARK_LUNGE_RANGE, ENEMY_SHARK_LUNGE_SPEED,
-                       ENEMY_SHARK_LUNGE_TIME, ENEMY_SHARK_LUNGE_WINDUP,
-                       ENEMY_SHARK_LUNGE_WINDUP_SLOWDOWN, ENEMY_SHARK_BITE_RECOIL,
-                       ENEMY_SHARK_PATROL_SPEED, ENEMY_SHARK_PUSH_SPEED,
-                       ENEMY_SHARK_RETARGET_TIME,
+                       ENEMY_SHARK_LENGTH, ENEMY_SHARK_LOST_SIGHT_TIME, ENEMY_SHARK_LUNGE_AIM,
+                       ENEMY_SHARK_LUNGE_COOLDOWN, ENEMY_SHARK_LUNGE_RANGE,
+                       ENEMY_SHARK_LUNGE_SPEED, ENEMY_SHARK_LUNGE_TIME, ENEMY_SHARK_LUNGE_WINDUP,
+                       ENEMY_SHARK_LUNGE_WINDUP_SLOWDOWN, ENEMY_SHARK_PATROL_SPEED,
+                       ENEMY_SHARK_PUSH_SPEED, ENEMY_SHARK_RETARGET_TIME,
                        ENEMY_SHARK_RETURN_SPEED, ENEMY_SHARK_SIGHT_STEP,
                        ENEMY_SHARK_TRAIL_SPACING, ENEMY_SHARK_TURN_RATE,
-                       ENEMY_SHARK_WAYPOINT_RADIUS, FLOOR_Y, IMAGES,
-                       SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT)
+                       ENEMY_SHARK_WAYPOINT_RADIUS, FLOOR_Y, IMAGES, SHARK_IMAGE,
+                       SHARK_IMAGE_FACES_LEFT, SHARK_TAIL_BEATS_CRUISE, SHARK_TAIL_BEATS_IDLE)
 from level import WORLD_WIDTH
 
 # enemy shark states
@@ -67,16 +65,18 @@ class EnemyShark(arcade.Sprite):
 
     def __init__(self, route, corner):
         """route is a list of (x, y) corners, the shark starts at route[corner]"""
-        # algo_detailed traces a hit box that hugs the picture's outline, needed so the
-        # level's rock collision works the same way as it does for the player
-        texture = arcade.texture.default_texture_cache.load_or_get_texture(
+        # the same picture and tail beat as the player's shark: one whole tail beat of
+        # (facing right, facing left) pictures (make_swim_frames is cached, so they're shared)
+        # algo_detailed traces a hit box that hugs the outline, needed so the level's rock
+        # collision works the same way as it does for the player
+        picture = arcade.texture.default_texture_cache.load_or_get_texture(
             IMAGES / SHARK_IMAGE, hit_box_algorithm=arcade.hitbox.algo_detailed)
-        # the pictures facing right and left
-        facing_right = texture.flip_left_right() if SHARK_IMAGE_FACES_LEFT else texture
+        self.swim_frames = make_swim_frames(picture, SHARK_IMAGE_FACES_LEFT)
         x, y = route[corner]
-        super().__init__(facing_right, center_x=x, center_y=y)
-        self.facing_textures = (facing_right, facing_right.flip_top_bottom())
-        self.scale = ENEMY_SHARK_LENGTH / facing_right.width
+        super().__init__(self.swim_frames[0][0], center_x=x, center_y=y)
+        # the frames are only padded top and bottom, so their width is the shark's length
+        self.scale = ENEMY_SHARK_LENGTH / self.swim_frames[0][0].width
+        self.tail_beat = 0.0            # how far through a tail beat it is, 0 to 1
 
         self.heading = 0.0
         self.speed = 0.0
@@ -346,6 +346,9 @@ class EnemyShark(arcade.Sprite):
         else:
             self.swim(delta_time, player)
         self._keep_in_bounds()
+        # the tail beats faster the faster it swims
+        self.tail_beat = beat_tail(self.tail_beat, self.speed, ENEMY_SHARK_CRUISE_SPEED,
+                                   (SHARK_TAIL_BEATS_IDLE, SHARK_TAIL_BEATS_CRUISE), delta_time)
         self.face_heading()
 
     def swim(self, delta_time, player):
@@ -448,9 +451,10 @@ class EnemyShark(arcade.Sprite):
             self.center_y += FLOOR_Y - lowest_point
 
     def face_heading(self):
-        """Pick the right picture and rotate it to match the heading (shark.point_along_heading)
+        """Pick the swim frame for how far through its tail beat it is, facing the right way,
+        and rotate it to match the heading (shark.point_along_heading)
         (public because the level calls it after undoing a turn into rock)"""
-        point_along_heading(self)
+        point_along_heading(self, swim_frame(self.swim_frames, self.tail_beat))
 
     # leaping out of the water or falling back in: the player's shark's own rule
     cross_surface = Shark.cross_surface

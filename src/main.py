@@ -24,10 +24,11 @@ from arcade.particles import EmitBurst, Emitter, FadeParticle
 
 from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING,
                        ENEMY_SHARK_MIN_SPAWN_DISTANCE, ENEMY_SHARK_OFFSCREEN_MARGIN,
-                       ENEMY_SHARK_RELOCATE_TIME,
-                       FOAM_COLOR, GRAVITY, MAXIMIZED,
-                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT, SCREEN_TITLE,
-                       SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED)
+                       ENEMY_SHARK_RELOCATE_TIME, ENEMY_SHARK_RESPAWN_TIME,
+                       ENEMY_SHARK_KILL_SCORE, FOAM_COLOR, GRAVITY,
+                       MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT,
+                       SCREEN_TITLE, SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED,
+                       SPLASH_MIN_SPEED)
 
 from shark import Shark
 from fish_spawning import FISH_COUNT, new_fish, spawn_fish
@@ -114,6 +115,8 @@ class GameView(arcade.View):
         # (still a SpriteList so it draws like every other sprite; it holds 0 or 1 sharks)
         self.enemy_list = arcade.SpriteList()
         self.spawn_enemy()
+        # seconds until a new enemy shark appears after a mine got the last one
+        self.enemy_respawn_time = 0.0
         self.enemy_labels = {}         # debug mode text showing each shark's state
 
         # Input state kept up to date by event handlers
@@ -194,9 +197,14 @@ class GameView(arcade.View):
             enemy.respawn(corner)   # also resets calm_time
 
     def update_enemies(self, delta_time):
-        """Move every enemy shark, and get stuck ones loose"""
-        self.spawn_enemy()
-        for enemy in self.enemy_list:
+        """Move every enemy shark, get stuck ones loose, and take out any that swam into a mine"""
+        # after a mine got the shark, wait ENEMY_SHARK_RESPAWN_TIME before a new one appears
+        if self.enemy_respawn_time > 0:
+            self.enemy_respawn_time -= delta_time
+        else:
+            self.spawn_enemy()
+        # a copy of the list, because a mine can take a shark out of it
+        for enemy in list(self.enemy_list):
             enemy.think(delta_time, self.shark, self.level,
                         on_screen=not self.is_off_screen(enemy, margin=0),
                         off_screen=self.is_off_screen(enemy))
@@ -211,6 +219,13 @@ class GameView(arcade.View):
                 corner = self.pick_spawn_corner(enemy.route)
                 if corner is not None:
                     enemy.respawn(corner)
+            # swam into a mine: it's gone, the player scores for luring it there,
+            # and a new one appears after a while
+            if self.level.mine_touching(enemy):
+                enemy.remove_from_sprite_lists()
+                self.shark.add_score(ENEMY_SHARK_KILL_SCORE)
+                self.enemy_respawn_time = ENEMY_SHARK_RESPAWN_TIME
+                continue
             self.relocate_enemy(enemy)
             enemy.resolve_contact(self.shark, delta_time)
 

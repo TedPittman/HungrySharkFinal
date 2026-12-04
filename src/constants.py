@@ -75,6 +75,12 @@ SHARK_TAIL_BEATS_CRUISE = 2.2 # tail beats per second at cruise speed (faster wh
 SHARK_TRAIL_SPACING = 60      # a point every this many pixels
 SHARK_TRAIL_POINTS = 30       # only the newest this many are kept
 
+# fish tail animation (made the same way as the shark's see tail_animation.py)
+FISH_TAIL_START = 0.45        # fish's tail is a bigger part of its body so it bends further forward
+FISH_TAIL_TURN = 75           # degrees the tail fin turns at each sweep end
+FISH_TAIL_BEATS_IDLE = 2.0    # tail beats per second while swimming around
+FISH_TAIL_BEATS_FLEE = 5.0    # tail beats per second at flee speed
+
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
 SHARK_IDLE_SPEED = 45     # gentle drift when there's no input (never fully stops)
@@ -182,6 +188,9 @@ ENEMY_SHARK_OFFSCREEN_MARGIN = 200     # how far past the screen edge counts as 
 ENEMY_SHARK_RELOCATE_TIME = 30.0       # a shark that hasn't chased the player for this many
                                        # seconds is moved (out of sight) to the patrol route
                                        # nearest the player
+
+ENEMY_SHARK_KILL_SCORE = 500           # score for luring the enemy shark into a mine
+ENEMY_SHARK_RESPAWN_TIME = 20          # seconds after a mine gets it before a new one appears
 
 # seagulls flying over the water (see seagulls.py)
 # where they are, how big and how fast is set in the map: pictures on its "seagulls" layer
