@@ -60,6 +60,10 @@ SHARK_IMAGE = "great_white_shark.webp"
 # which way shark in picture is facing
 SHARK_IMAGE_FACES_LEFT = True
 
+# fish picture
+FISH_1_IMAGE = "fish_1.webp"
+FISH_1_IMAGE_FACES_LEFT = True
+
 # shark tail animation: back of the picture is bent into a side to side tail beat
 SHARK_TAIL_FRAMES = 16        # pictures in one tail beat (more is smoother)
 SHARK_TAIL_START = 0.42       # where the body starts bending (fraction of its length from the nose)
@@ -67,9 +71,9 @@ SHARK_TAIL_TURN = 55          # degrees the tail fin turns toward or away from u
 SHARK_TAIL_BEATS_IDLE = 0.8   # tail beats per second while drifting (slowest rate it beats)
 SHARK_TAIL_BEATS_CRUISE = 2.2 # tail beats per second at cruise speed (faster while boosting)
 
-# fish picture
-FISH_1_IMAGE = "fish_1.webp"
-FISH_1_IMAGE_FACES_LEFT = True
+# the player's trail, which enemy sharks follow around corners 
+SHARK_TRAIL_SPACING = 60      # a point every this many pixels
+SHARK_TRAIL_POINTS = 30       # only the newest this many are kept
 
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
@@ -109,76 +113,80 @@ SHARK_EAT_HIT_BOX_POINTS = [(200, -50), (300, -50), (300, 25), (200, 50)]
 
 # health and score
 MAX_HEALTH = 1000         # Shark's starting and max health
-KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR
-                          # (cruising at 280 px/s costs about 24/s at the start)
+KILL_FACTOR = 25          # health lost per second = speed / KILL_FACTOR
 HUNGER_GROWTH = 0.005     # the shark gets hungrier the longer the game goes on: the health
                           # drain is multiplied by 1 at the start, and the multiplier grows by
                           # this much every second (2 after 100 seconds, 3 after 200)
 FISH_SCORE = 100          # Score achieved by eating a fish
+FISH_HEALTH_BONUS = 20    # Health gained by eating a fish
 
 # boosting
 MAX_BOOST = 5             # Max number of seconds player can boost for consecutively
-BOOST_SPEED = 450         # top speed while boosting
-COOLDOWN = 5              # Cooldown time before boost begins to recharge
+BOOST_SPEED = 500         # top speed while boosting
+COOLDOWN = 2              # Cooldown time before boost begins to recharge
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 
-# enemy shark
-ENEMY_SHARK_LENGTH = 200          # bigger than the player's 150 so it reads as a real threat
-ENEMY_SHARK_IDLE_SPEED = 60       # drift speed with no target in range
-ENEMY_SHARK_CRUISE_SPEED = 300    # just faster than the player's cruise speed (280)
-ENEMY_SHARK_ACCELERATION = 500    # pixels/second^2 speeding up
-ENEMY_SHARK_DECELERATION = 350    # pixels/second^2 slowing down
-ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate
-
-# enemy shark damage
-ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
-ENEMY_SHARK_ATTACK_COOLDOWN = 1.0      # seconds between bites on the same contact
-ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
-ENEMY_SHARK_KNOCKBACK_DISTANCE = 80    # distance that enemy collision knocks player back
-ENEMY_SHARK_KNOCKBACK_SPEED = 600      # pixels/second for knockback
-
-# enemy shark chasing 
-# it starts a chase when it's on screen and can see the player, and gives up once it's
-# off screen (by ENEMY_SHARK_OFFSCREEN_MARGIN)
-ENEMY_SHARK_LOST_SIGHT_TIME = 1.5      # or after it can't see the player or reach any point
-                                       # on the player's trail for this many seconds
-ENEMY_SHARK_SIGHT_STEP = 50            # line of sight checks for rock every this many pixels
-ENEMY_SHARK_HALF_WIDTH = 30            # half the shark's thickness (fins included): it only swims
-                                       # straight at something when a path this wide is clear
-ENEMY_SHARK_RETARGET_TIME = 0.15       # seconds between picking what to swim at during a chase
-ENEMY_SHARK_CORNER_SLOWDOWN = 0.2      # slows to this fraction of its speed for a sharp turn
-                                       # (slower = tighter turns, so it doesn't swing into rock)
-
-# the player's trail, which enemy sharks follow around corners (see Shark.record_trail)
-SHARK_TRAIL_SPACING = 60               # a point every this many pixels
-SHARK_TRAIL_POINTS = 30                # only the newest this many are kept
-
-# enemy shark patrolling (see EnemyShark and the map's patrol layer)
-ENEMY_SHARK_PATROL_SPEED = 150         # swimming speed around its route
-ENEMY_SHARK_RETURN_SPEED = 200         # swimming speed back along its trail after a chase
-ENEMY_SHARK_WAYPOINT_RADIUS = 80       # this close to a route corner or trail point counts as there
-ENEMY_SHARK_TRAIL_SPACING = 60         # while chasing it drops a trail point this many pixels apart
-
-# enemy shark spawning (see GameView.spawn_enemies)
-ENEMY_SHARK_SPAWN_INTERVAL = 45.0      # seconds between new sharks joining
-ENEMY_SHARK_MAX_COUNT = 4              # never more than this many sharks at once (and never
-                                       # more than one per patrol route)
-ENEMY_SHARK_MIN_SPAWN_DISTANCE = 2000  # sharks (re)spawn at a route corner at least this far
-                                       # from the player
-ENEMY_SHARK_OFFSCREEN_MARGIN = 200     # how far past the screen edge counts as off screen
-
-# timers
+# boost timer
 TIMER_POSITION_X = 285                      # Horizontal position of center of boost timer
 TIMER_POSITION_Y = SCREEN_HEIGHT - 46       # Vertical position of center of boost timer
 TIMER_RADIUS = 20                           # Radius of boost timer
 TIMER_THICKNESS = 8                         # Thickness of circle outline border
 
-SCORE_POSITION_X = SCREEN_WIDTH - 100
-SCORE_POSITION_Y = SCREEN_HEIGHT - 20
+# ENEMY SHARK
+ENEMY_SHARK_LENGTH = 200          # bigger than the player's 150 so it reads as a real threat
+ENEMY_SHARK_CRUISE_SPEED = 300    # just faster than the player's cruise speed (280)
+ENEMY_SHARK_ACCELERATION = 500    # pixels/second^2 speeding up
+ENEMY_SHARK_DECELERATION = 350    # pixels/second^2 slowing down
+ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate
+
+# attacking and damage
+ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
+ENEMY_SHARK_ATTACK_COOLDOWN = 2.0      # seconds between possible bites 
+
+# lunging
+ENEMY_SHARK_LUNGE_RANGE = 300          # lunges at a player when within this distance...
+ENEMY_SHARK_LUNGE_AIM = math.radians(25)   # ...and within this angle of where it's heading
+ENEMY_SHARK_LUNGE_WINDUP = 0.6         # seconds that it slows down before lunge
+ENEMY_SHARK_LUNGE_WINDUP_SLOWDOWN = 0.4    # fraction of its speed during the warning
+ENEMY_SHARK_LUNGE_SPEED = 600          # burst speed, faster than the player's boost
+ENEMY_SHARK_LUNGE_TIME = 0.6           # seconds the burst lasts
+ENEMY_SHARK_LUNGE_COOLDOWN = 3.0       # seconds before it can lunge again
+ENEMY_SHARK_BITE_RECOIL = 0.5          # its speed drops to this fraction of cruise the moment it
+                                       # bites, then it speeds back up as usual
+
+# knockback
+ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
+ENEMY_SHARK_KNOCKBACK_DISTANCE = 120   # distance that enemy collision knocks player back
+ENEMY_SHARK_KNOCKBACK_SPEED = 400      # pixels/second for knockback
+
+# chasing 
+ENEMY_SHARK_LOST_SIGHT_TIME = 1.5      # if shark can't see player for this much time, it gives up
+ENEMY_SHARK_SIGHT_STEP = 50            # line of sight checks for rock every this many pixels
+ENEMY_SHARK_HALF_WIDTH = 50            # it swims straight at something only when the path is clear
+                                       # this far either side of center 
+ENEMY_SHARK_RETARGET_TIME = 0.15       # seconds between picking what to swim at during a chase
+                                       # constant checks are expensive
+ENEMY_SHARK_CORNER_SLOWDOWN = 0.2      # slows to this fraction of its speed for a sharp turn
+                                       # (slower = tighter turns, so it doesn't swing into rock)
+
+# patrolling 
+ENEMY_SHARK_PATROL_SPEED = 150         # swimming speed around its route
+ENEMY_SHARK_RETURN_SPEED = 200         # swimming speed back along its trail after a chase
+ENEMY_SHARK_WAYPOINT_RADIUS = 80       # this close to a route corner or trail point counts as there
+ENEMY_SHARK_TRAIL_SPACING = 60         # while chasing it drops a trail point this many pixels apart
+
+# spawning
+ENEMY_SHARK_MIN_SPAWN_DISTANCE = 2000  # the shark (re)spawns at a route corner at least this far
+                                       # from the player
+ENEMY_SHARK_OFFSCREEN_MARGIN = 200     # how far past the screen edge counts as off screen
+ENEMY_SHARK_RELOCATE_TIME = 30.0       # a shark that hasn't chased the player for this many
+                                       # seconds is moved (out of sight) to the patrol route
+                                       # nearest the player
 
 # seagulls flying over the water (see seagulls.py)
 # where they are, how big and how fast is set in the map: pictures on its "seagulls" layer
-SEAGULL_SCORE = 250           # score and health for catching one
+SEAGULL_SCORE = 250           # score for catching one
+SEAGULL_HEALTH_BONUS = 100    # health for catching one
 SEAGULL_RESPAWN_TIME = 6.0    # seconds before an eaten seagull flies back in where it was placed
 
 # fish movement
@@ -238,6 +246,10 @@ BAR_HEIGHT = 14                   # thickness of the bar
 HEALTH_GAUGE_BOTTOM = 40
 SPEED_GAUGE_BOTTOM = 80
 DEPTH_GAUGE_BOTTOM = 120
+
+# score listing position
+SCORE_POSITION_X = SCREEN_WIDTH - 100
+SCORE_POSITION_Y = SCREEN_HEIGHT - 20
 
 # Icon image files
 DEPTH_ICON = "depth_icon.png"

@@ -223,7 +223,7 @@ class Level:
         # swims around, and its corners are where that shark can spawn
         self.patrol_routes = [list(obj.shape) for obj in objects.get("patrol", [])]
         # invisible walls only enemy sharks bump into and can't see through, drawn across the
-        # entrances of places they stay out of (the cave, the grotto, the abyss)
+        # entrances of places they stay out of 
         self.shark_barriers = [Rock(obj.shape) for obj in objects.get("shark_keep_out", [])]
 
         # clouds and seagulls are pictures placed in the map, which also come in as sprites
@@ -239,7 +239,6 @@ class Level:
         self.waves = self._build_waves()
         self.time = 0.0   # seconds since the level started, for rolling the waves
 
-        self._check_patrol_routes()
 
     def spawn_point(self, name, default):
         """
@@ -248,16 +247,6 @@ class Level:
         """
         return self.spawns.get(name, default)
 
-    def _check_patrol_routes(self):
-        # a patrol route should never cross rock, or the shark following it gets stuck:
-        # print which leg does so it can be fixed in Tiled
-        for number, route in enumerate(self.patrol_routes, start=1):
-            for i, start in enumerate(route):
-                end = route[(i + 1) % len(route)]
-                if not self.clear_line(start, end, 20, shark_barriers=True):
-                    print(f"warning: patrol route {number} crosses rock or a shark_keep_out "
-                          f"barrier between corners "
-                          f"{i} and {(i + 1) % len(route)}")
 
     # building the drawings
 
