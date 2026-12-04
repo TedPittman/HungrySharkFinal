@@ -15,6 +15,10 @@ import threading
 
 from constants import CREDENTIALS_FILE, LEADERBOARD_FILE, LEADERBOARD_SIZE
 
+# what leaderboard.json keeps for each name: best score, games played, and totals of
+# meters swum, fish eaten and seconds played
+PLAYER_FIELDS = ("best", "games", "distance", "fish", "time")
+
 ONLINE_NOTE = "Online leaderboard"
 NO_KEY_NOTE = "Scores saved on this computer (no credentials.json for the online leaderboard)"
 OFFLINE_NOTE = "Scores saved on this computer (couldn't reach the online leaderboard)"
@@ -27,7 +31,8 @@ class Request:
     """
     def __init__(self, job, *args):
         self.done = False
-        # [(name, best score, total meters swum, total fish eaten, total seconds played), ...]
+        # [(name, best score, games played,
+        #   total meters swum, total fish eaten, total seconds played), ...]
         # best score first
         self.rows = []
         self.note = ""      # where the scores came from, shown under the table
@@ -78,8 +83,9 @@ class Leaderboard:
 
             # each name's best score, and its totals across every game
             players = self._read_file()
-            player = players.setdefault(name, {"best": 0, "distance": 0, "fish": 0, "time": 0})
+            player = players.setdefault(name, dict.fromkeys(PLAYER_FIELDS, 0))
             player["best"] = max(score, player["best"])
+            player["games"] += 1
             player["distance"] += distance
             player["fish"] += fish_eaten
             player["time"] += time_alive
@@ -116,13 +122,15 @@ class Leaderboard:
 
     @staticmethod
     def _top_online(database):
-        return [(user.name, user.highscore, int(user.total_distance_traveled),
-                 int(user.total_fish_eaten), int(user.total_time_alive))
+        return [(user.name, user.highscore, user.games_played,
+                 int(user.total_distance_traveled), int(user.total_fish_eaten),
+                 int(user.total_time_alive))
                 for user in database.get_top_users(LEADERBOARD_SIZE)]
 
     @staticmethod
     def _top_local(players):
-        rows = [(name, player["best"], player["distance"], player["fish"], player["time"])
+        rows = [(name, player["best"], player["games"], player["distance"], player["fish"],
+                 player["time"])
                 for name, player in players.items()]
         # highest best score first
         return sorted(rows, key=lambda row: row[1], reverse=True)[:LEADERBOARD_SIZE]
@@ -130,9 +138,9 @@ class Leaderboard:
     @staticmethod
     def _read_file():
         """
-        {name: {"best", "distance", "fish", "time"}} from leaderboard.json, or empty if it's
-        missing or unusable. Older files only kept {name: best score}: those players start
-        with totals of 0
+        {name: {"best", "games", "distance", "fish", "time"}} from leaderboard.json, or empty
+        if it's missing or unusable. Older files only kept {name: best score}, or fewer
+        totals: anything missing starts at 0
         """
         try:
             saved = json.loads(LEADERBOARD_FILE.read_text())
@@ -144,6 +152,5 @@ class Leaderboard:
         for name, player in saved.items():
             if not isinstance(player, dict):
                 player = {"best": player}
-            players[name] = {key: player.get(key, 0)
-                             for key in ("best", "distance", "fish", "time")}
+            players[name] = {key: player.get(key, 0) for key in PLAYER_FIELDS}
         return players
