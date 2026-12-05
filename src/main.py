@@ -25,10 +25,10 @@ from arcade.particles import EmitBurst, Emitter, FadeParticle
 from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING,
                        ENEMY_SHARK_MIN_SPAWN_DISTANCE, ENEMY_SHARK_OFFSCREEN_MARGIN,
                        ENEMY_SHARK_RELOCATE_TIME, ENEMY_SHARK_RESPAWN_TIME,
-                       ENEMY_SHARK_KILL_SCORE, EAT_COLOR, FOAM_COLOR, GRAVITY,
+                       ENEMY_SHARK_KILL_SCORE, EAT_COLOR, EATING_SOUND_FILE, FOAM_COLOR, GRAVITY,
                        MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT,
                        SCREEN_TITLE, SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED,
-                       SPLASH_MIN_SPEED)
+                       SPLASH_MIN_SPEED, WATER_SPLASH_SOUND_FILE)
 
 from shark import Shark
 from fish_spawning import RESPAWN_BELOW, spawn_fish, spawn_school
@@ -55,6 +55,8 @@ STEER_KEYS = LEFT_KEYS | RIGHT_KEYS | UP_KEYS | DOWN_KEYS
 # a soft white dot, arcade's built-in picture for the drops of a splash (see GameView.splash)
 SPRAY = arcade.make_soft_circle_texture(24, FOAM_COLOR)
 EAT_ANIM = arcade.make_soft_circle_texture(20, EAT_COLOR)  # small white dot for the shark eating effect
+EATING_SOUND = arcade.load_sound(str(EATING_SOUND_FILE))
+WATER_SPLASH_SOUND = arcade.load_sound(str(WATER_SPLASH_SOUND_FILE))
 
 
 def fall(drop):
@@ -336,7 +338,11 @@ class GameView(arcade.View):
         # if rock has the shark stuck, it backs out and turns around
         self.shark.check_if_stuck(delta_time, hit_rock)
         # with the move final, see if it leapt out of the water or fell back in
-        self.splash(self.shark.cross_surface())
+        was_airborne = self.shark.airborne
+        crossing_speed = self.shark.cross_surface()
+        self.splash(crossing_speed)
+        if was_airborne and not self.shark.airborne:
+            arcade.play_sound(WATER_SPLASH_SOUND)
         for splash in self.splashes:              # fly the spray, and drop finished splashes
             splash.update(delta_time)
         self.splashes = [splash for splash in self.splashes if not splash.can_reap()]
@@ -366,6 +372,8 @@ class GameView(arcade.View):
         if self.shark.center_y > SURFACE_Y - SHARK_LENGTH:
             eaten.extend(self.shark.eat_seagulls(self.seagulls.birds))
 
+        if eaten:
+            arcade.play_sound(EATING_SOUND)
         for prey in eaten:
             self.eating_effects.append(eating_burst(prey.center_x, prey.center_y))
         for effect in self.eating_effects:

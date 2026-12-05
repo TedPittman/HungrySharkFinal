@@ -11,9 +11,11 @@ import random
 import arcade
 from arcade.particles import EmitBurst, Emitter, FadeParticle
 
-from constants import IMAGES, MINE_DAMAGE, MINE_IMAGE, MINE_WIDTH
+from constants import (EXPLOSION_SOUND_FILE, IMAGES, MINE_DAMAGE, MINE_IMAGE,
+                       MINE_WIDTH)
 
 EXPLOSION_PARTICLE = arcade.make_soft_circle_texture(24, arcade.color.ORANGE_RED)  # big orangeish circle
+EXPLOSION_SOUND = arcade.load_sound(str(EXPLOSION_SOUND_FILE))
 
 
 def mine_explosion(x, y):
@@ -72,5 +74,9 @@ class Mine(StaticObject):
 
     def on_enter(self, shark):
         shark.update_health(-self.damage)
+        self.explode()
+
+    def explode(self):
         self.explosions.append(mine_explosion(self.center_x, self.center_y))
+        arcade.play_sound(EXPLOSION_SOUND)
         self.remove_from_sprite_lists()
