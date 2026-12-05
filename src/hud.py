@@ -8,13 +8,13 @@ import math
 import arcade
 
 from constants import (BAR_COLOR, BAR_HEIGHT, BAR_LEFT, BAR_WIDTH, BOOST_COLOR, BOOST_SPEED,
-                       CLOCK_POSITION_X, CLOCK_POSITION_Y, CONTROLS_HEIGHT, CONTROLS_TEXT, 
-                       DEPTH_GAUGE_BOTTOM, DEPTH_ICON,DEPTH_ICON_IMAGE_BOUNDS, HEALTH_GAUGE_BOTTOM, 
-                       HEALTH_ICON, HEALTH_ICON_IMAGE_BOUNDS, IMAGES, MAX_HEALTH, PANEL_COLOR, PANEL_HEIGHT,
-                       PANEL_LEFT, PANEL_WIDTH, PIXELS_PER_METER, SCORE_POSITION_X,
-                       SCORE_POSITION_Y, SCREEN_HEIGHT, SCREEN_WIDTH, SMALL_PANEL_WIDTH,
-                       SPEED_COLOR, SPEED_GAUGE_BOTTOM, SPEED_ICON, SPEED_ICON_IMAGE_BOUNDS,
-                       TEXT_COLOR, TIMER_THICKNESS)
+                       CLOCK_POSITION_X, CLOCK_POSITION_Y, CONTROLS_HEIGHT, CONTROLS_TEXT,
+                       DEPTH_GAUGE_BOTTOM, DEPTH_ICON, DEPTH_ICON_IMAGE_BOUNDS,
+                       HEALTH_GAUGE_BOTTOM, HEALTH_ICON, HEALTH_ICON_IMAGE_BOUNDS, IMAGES,
+                       MAX_HEALTH, PANEL_COLOR, PANEL_HEIGHT, PANEL_LEFT, PANEL_WIDTH,
+                       PIXELS_PER_METER, SCORE_POSITION_X, SCORE_POSITION_Y, SCREEN_HEIGHT,
+                       SCREEN_WIDTH, SMALL_PANEL_WIDTH, SPEED_COLOR, SPEED_GAUGE_BOTTOM,
+                       SPEED_ICON, SPEED_ICON_IMAGE_BOUNDS, TEXT_COLOR, TIMER_THICKNESS)
 
 
 class Hud:
@@ -186,8 +186,8 @@ class Timer:
     """Timer that tracks boost and cooldown"""
     def __init__(self, duration=0, remaining=0, x=0, y=0, radius=0):
         self.duration = duration        # Max duration
-        self.remaining = remaining      # Remaning time
-        self.x = x                      # Horiziontal position
+        self.remaining = remaining      # Remaining time
+        self.x = x                      # Horizontal position
         self.y = y                      # Vertical position
         self.radius = radius            # Radius
 
@@ -221,17 +221,8 @@ class Timer:
         self.remaining = self.duration
 
     def draw(self):
-        """Draws a circluar outline to act as a baground for the timer
-           and an arc outline that shows the player how much boost they
-           have left in their tank"""
-
-        # Unsure about this
-        # # Background circle
-        # arcade.draw_circle_outline(
-        #     self.x, self.y, self.radius,
-        #     arcade.color.DARK_GRAY, border_width=TIMER_THICKNESS - 1
-        # )
-
+        """Draws an arc outline that shows the player how much boost they
+           have left in their tank (a full ring when the tank is full)"""
         # Remaining timer arc
         if self.remaining > 0:
             start_angle = 90

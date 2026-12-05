@@ -19,7 +19,12 @@ Game reads these layers by name:
                 bubbles_per_second  how thick the bubble column is
     spawns  spawn points, one named "shark_start"
     fish_schools  rectangles where schools of fish appear (see fish_spawning.py)
-    anglerfish    rectangles in the deep trench where anglerfish appear
+    anglerfish    rectangles in the deep trench where anglerfish appear (see fish_spawning.py)
+    mines   points where mines sit. A mine blows up when a shark touches it (see static_objects.py)
+    patrol  polygons: each is a loop the enemy shark swims around, and its corners are where
+            the enemy shark can spawn (see enemies.py)
+    shark_keep_out  polygons that are invisible walls only the enemy shark bumps into and
+            can't see through, drawn across the entrances of places it stays out of
     sky     one rectangle named "sky": its bottom edge is the water's surface (where the
             waves roll) and its top is the top of the world (see size_from_map below)
     clouds  cloud pictures from the "sky" tileset. They drift right and come back around.
@@ -50,13 +55,12 @@ from arcade.shape_list import (ShapeElementList, create_line_loop, create_line_s
 # pyglet uses it to fill its own polygons
 # arcade has a similar earclip function, but it fills some concave shapes wrong
 from pyglet.extlibs.earcut import earcut
-from static_objects import Mine, check_contacts
+from static_objects import Mine
 from constants import (BACKGROUND_COLOR, BUBBLE_MIN_RISE, DEEP_WATER_COLOR, DEEP_WATER_HEIGHT,
-                       FOAM_COLOR, IMAGES, MAP_FILE, MATERIAL_COLORS, SCREEN_WIDTH,
+                       FOAM_COLOR, IMAGES, MAP_FILE, MATERIAL_COLORS, MINE_DAMAGE, SCREEN_WIDTH,
                        SHALLOW_WATER_COLOR, SKY_HORIZON, SKY_TOP, SUNLIGHT_COLOR, SUNLIGHT_LEAN,
                        SUNLIGHT_LENGTH, SUNLIGHT_PARALLAX, SUNLIGHT_SPACING, SUNLIGHT_WIDTH,
-                       TILE_SIZE, VENT_GLOW_COLOR, WAVE_LENGTH, WAVE_SPEED, MINE_DAMAGE,
-                       MINE_WIDTH)
+                       TILE_SIZE, VENT_GLOW_COLOR, WAVE_LENGTH, WAVE_SPEED)
 
 
 def size_from_map():
@@ -69,7 +73,7 @@ def size_from_map():
     (read straight from the map file, because the shark, fish and bubbles need these numbers
     as soon as the game starts, before a Level loads the map)
     """
-    tiled = json.loads(MAP_FILE.read_text())
+    tiled = json.loads(MAP_FILE.read_text(encoding="utf-8"))   # Tiled saves maps as UTF-8
     map_width = tiled["width"] * tiled["tilewidth"]
     map_height = tiled["height"] * tiled["tileheight"]
     for layer in tiled["layers"]:
@@ -218,11 +222,11 @@ class Level:
         # pictures placed on the props layer come in as ready-made sprites
         self.props = tile_map.sprite_lists.get("props", arcade.SpriteList())
 
-        # mines
-        self.static_objects = arcade.SpriteList()
-        self.explosions = []
+        # a mine at each point on the mines layer, and the bursts of sparks of ones that went off
+        self.mines = arcade.SpriteList()
         for obj in objects.get("mines", []):
-            self.static_objects.append(self._make_mine(obj))
+            self.mines.append(Mine(*obj.shape))
+        self.explosions = []
 
         # named points from the spawns layer, e.g. {"shark_start": (4480, 1300)}
         self.spawns = {obj.name: obj.shape for obj in objects.get("spawns", [])}
@@ -231,7 +235,7 @@ class Level:
         # swims around, and its corners are where that shark can spawn
         self.patrol_routes = [list(obj.shape) for obj in objects.get("patrol", [])]
         # invisible walls only enemy sharks bump into and can't see through, drawn across the
-        # entrances of places they stay out of 
+        # entrances of places they stay out of
         self.shark_barriers = [Rock(obj.shape) for obj in objects.get("shark_keep_out", [])]
 
         # rectangles a school of fish can spawn inside
@@ -253,7 +257,6 @@ class Level:
         self.waves = self._build_waves()
         self.time = 0.0   # seconds since the level started, for rolling the waves
 
-
     def spawn_point(self, name, default):
         """
         Position of a named point in the spawns layer,
@@ -261,17 +264,7 @@ class Level:
         """
         return self.spawns.get(name, default)
 
-
     # building the drawings
-
-    def _make_mine(self, tiled_object):
-        shape = tiled_object.shape
-        if isinstance(shape[0], (tuple, list)):
-            xs, ys = zip(*shape)
-            x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-        else:
-            x, y = shape
-        return Mine(x, y, explosions=self.explosions, width=MINE_WIDTH, damage=MINE_DAMAGE)
 
     def _build_rock_shapes(self):
         # fill every rock outline and give it an edge
@@ -528,15 +521,17 @@ class Level:
 
     def update(self, delta_time, shark, bubbles):
         """
-        Roll the waves, drift the clouds, blow bubbles out of the vents
-        and push the shark if it's inside one
+        Set off any mine the shark touched, roll the waves, drift the clouds, blow bubbles out
+        of the vents and push the shark if it's inside one
         """
-        # mine collisions
-        check_contacts(shark, self.static_objects, delta_time)
+        # every mine the shark touches goes off and hurts it
+        for mine in arcade.check_for_collision_with_list(shark, self.mines):
+            shark.update_health(-MINE_DAMAGE)
+            self.explosions.append(mine.explode())
         for explosion in self.explosions:
             explosion.update(delta_time)
-        self.explosions[:] = [explosion for explosion in self.explosions
-                              if not explosion.can_reap()]
+        self.explosions = [explosion for explosion in self.explosions
+                           if not explosion.can_reap()]
         self.time += delta_time
         self._roll_waves()
         self._drift_clouds(delta_time)
@@ -552,16 +547,15 @@ class Level:
                 bubbles.emit(vent.mouth_x, random.uniform(vent.mouth_y, vent.bubble_top), 1,
                              vent.area.width / 3, vent.bubble_top)
 
-    def mine_touching(self, sprite):
+    def hit_mine(self, sprite):
         """
-        The mine sprite (an enemy) swam into, or None
-        The mine goes off: it's gone from the map and the game takes care of the enemy
+        True if the sprite (the enemy shark) swam into a mine. That mine goes off and is gone
+        from the map; the game decides what happens to the enemy
         """
-        for obj in arcade.check_for_collision_with_list(sprite, self.static_objects):
-            if isinstance(obj, Mine):
-                obj.explode()
-                return obj
-        return None
+        touching = arcade.check_for_collision_with_list(sprite, self.mines)
+        if touching:
+            self.explosions.append(touching[0].explode())
+        return bool(touching)
 
     def _roll_waves(self):
         # every wave slides along by its speed and the whole surface rises and falls a little
@@ -630,9 +624,9 @@ class Level:
         """The seaweed and rocks placed on the props layer"""
         self.props.draw()
 
-    def draw_static_objects(self):
-        """The mines and any active mine explosions"""
-        self.static_objects.draw()
+    def draw_mines(self):
+        """The mines and any mine explosions still going"""
+        self.mines.draw()
         for explosion in self.explosions:
             explosion.draw()
 

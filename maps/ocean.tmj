@@ -7839,10 +7839,6 @@
  "tileheight":128,
  "tilesets":[
         {
-         "firstgid":1,
-         "source":"kenney_fish_pack.tsj"
-        }, 
-        {
          "firstgid":133,
          "source":"sky.tsj"
         }, 

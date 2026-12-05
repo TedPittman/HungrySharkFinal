@@ -2,8 +2,8 @@
 Spawns schools of fish inside the rectangles on the map's "fish_schools" layer,
 and anglerfish inside the rectangles on the "anglerfish" layer (down in the deep trench)
 
-The game starts with one school in every box. Whenever the shark has eaten 
-fewer than RESPAWN_BELOW fish are left, a new school appears in a random box.
+The game starts with one school in every box. Whenever the shark has eaten enough
+that fewer than RESPAWN_BELOW school fish are left, a new school appears in a random box.
 There are always ANGLERFISH_COUNT anglerfish: an eaten one is replaced once there's a box
 away from the shark to put the new one in
 """
@@ -18,7 +18,7 @@ from constants import ANGLERFISH_COUNT
 from fish import Fish
 
 SCHOOL_SIZE = 5             # fish in each school
-RESPAWN_BELOW = 61          # spawn a new school when fewer fish than this are left
+RESPAWN_BELOW = 61          # spawn a new school when fewer school fish than this are left
 SHARK_SAFE_DISTANCE = 750   # new schools only spawn in boxes at least this far from the shark
 
 
@@ -53,7 +53,7 @@ def count_anglerfish(fish_list):
     return sum(isinstance(fish, Anglerfish) for fish in fish_list)
 
 
-def spawn_fish(level, _shark=None):
+def spawn_fish(level):
     """
     A SpriteList with one school of fish in every fish_schools box,
     and ANGLERFISH_COUNT anglerfish in random anglerfish boxes
@@ -63,7 +63,8 @@ def spawn_fish(level, _shark=None):
         fish_list.extend(school_in_box(box))
     if level.anglerfish_boxes:
         for _ in range(ANGLERFISH_COUNT):
-            fish_list.append(Anglerfish(*random_point_in_box(random.choice(level.anglerfish_boxes))))
+            box = random.choice(level.anglerfish_boxes)
+            fish_list.append(Anglerfish(*random_point_in_box(box)))
     return fish_list
 
 

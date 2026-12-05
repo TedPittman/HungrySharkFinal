@@ -5,7 +5,7 @@ Enemy sharks that patrol the map and chase the player's shark
 import math
 import arcade
 
-from shark import Shark, angle_difference, point_along_heading
+from shark import Shark, angle_difference, move_along_heading, point_along_heading
 from tail_animation import beat_tail, make_swim_frames, swim_frame
 
 from constants import (BACK_OUT_GIVE_UP, BACK_OUT_TIME, ENEMY_SHARK_ACCELERATION,
@@ -39,7 +39,7 @@ class EnemyShark(arcade.Sprite):
     Swims around a patrol route from the map and chases the player when it's on screen and
     can see it
 
-    While chasing it drops a trail of points (like the fish's debug trail). When it gives up
+    While chasing it drops a trail of points behind it. When it gives up
     it follows that trail back to the spot where it left the route, so it only ever swims
     through water it has already been through, then carries on around the route
 
@@ -125,7 +125,7 @@ class EnemyShark(arcade.Sprite):
 
         # reset these variables when respawning
         self.speed = 0.0
-        self.previous = (self.center_x, self.center_y, self.heading, self.facing_left) 
+        self.previous = (self.center_x, self.center_y, self.heading, self.facing_left)
         self.knockback_remaining = 0.0
         self.stuck_time = 0.0
         self.escape_time = None
@@ -135,6 +135,7 @@ class EnemyShark(arcade.Sprite):
         self.set_state(PATROL)          # spawns on patrol
 
     def set_state(self, state):
+        """switch to PATROL, CHASE or RETURN, resetting that state's timers"""
         self.state = state              # state determine its target and behavior
         self.state_time = 0.0           # time in current state
         self.lost_sight_time = 0.0      # when chasing and can no longer see player
@@ -150,8 +151,8 @@ class EnemyShark(arcade.Sprite):
 
     def pick_chase_target(self, player, level):
         """Choose the player if a wide path enough path is clear to it,
-        otherwise the newest point on the player's trail with a wide clear path, 
-        otherwise the newest with at least a clear center line, 
+        otherwise the newest point on the player's trail with a wide clear path,
+        otherwise the newest with at least a clear center line,
         or None if there's none of those
         """
         self.targeting_player = False
@@ -197,11 +198,8 @@ class EnemyShark(arcade.Sprite):
                 break
         self.trail.append(self.position)
 
-    def can_chase(self, player, level, on_screen):
-        """True if the shark is on screen and can see the player (no rock or barrier between)"""
-        return on_screen and self.can_see(player, level)
-
     def can_see(self, player, level):
+        """True if no rock or shark_keep_out barrier is between it and the player"""
         return level.clear_line(self.position, player.position, ENEMY_SHARK_SIGHT_STEP,
                                 shark_barriers=True)
 
@@ -315,8 +313,8 @@ class EnemyShark(arcade.Sprite):
             self.update_lunge(delta_time, player)
             return
 
-        # PATROL or RETURN: attack as soon as it sees the player
-        if self.can_chase(player, level, on_screen):
+        # PATROL or RETURN: attack as soon as it's on screen and sees the player
+        if on_screen and self.can_see(player, level):
             self.start_chase()
             return
 
@@ -374,11 +372,7 @@ class EnemyShark(arcade.Sprite):
         """Stuck: back out and turn around with the player's shark's own rule (Shark._back_out),
         moving tail first until it turns, then nose first along the new heading"""
         Shark._back_out(self, delta_time)   # pylint: disable=protected-access
-        distance = self.speed * delta_time
-        if self.escape_time < BACK_OUT_TIME:
-            distance = -distance
-        self.center_x += math.cos(self.heading) * distance
-        self.center_y += math.sin(self.heading) * distance
+        move_along_heading(self, delta_time)
 
     def fly(self, delta_time):
         """
@@ -416,6 +410,7 @@ class EnemyShark(arcade.Sprite):
         return speed * max(ENEMY_SHARK_CORNER_SLOWDOWN, math.cos(needed))
 
     def choose_target(self, player):
+        """(x, y, speed): where to swim this frame and how fast, for the current state"""
         if self.state == CHASE:
             if self.lunge == WINDUP:   # the warning: slow down, still facing the player
                 return (player.center_x, player.center_y,

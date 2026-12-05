@@ -10,7 +10,7 @@ from arcade import hitbox
 from hud import Timer
 from tail_animation import beat_tail, make_swim_frames, swim_frame
 from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SPEED,
-                       BOOST_TURN_FACTOR, COOLDOWN, FISH_HEALTH_BONUS, FLOOR_Y, 
+                       BOOST_TURN_FACTOR, COOLDOWN, FLOOR_Y,
                        GRAVITY, HUNGER_GROWTH, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH,
                        PIXELS_PER_METER, SEAGULL_SCORE, SEAGULL_HEALTH_BONUS,
                        SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
@@ -57,15 +57,27 @@ def rock_has_stuck(sprite, delta_time, hit_rock):
     return True
 
 
-def point_along_heading(sprite, pictures=None):
+def move_along_heading(sprite, delta_time):
+    """
+    Move a sprite that steers by heading (the shark, a fish, an enemy) by its speed along its
+    heading, tail first while it's backing out of rock (see Shark._back_out)
+    cos/sin split the speed into horizontal and vertical parts, and scaling by delta_time
+    keeps the speed the same at any frame rate
+    """
+    distance = sprite.speed * delta_time
+    if sprite.escape_time is not None and sprite.escape_time < BACK_OUT_TIME:
+        distance = -distance
+    sprite.center_x += math.cos(sprite.heading) * distance
+    sprite.center_y += math.sin(sprite.heading) * distance
+
+
+def point_along_heading(sprite, pictures):
     """
     Pick the right picture for a sprite that steers by heading (the shark, a fish)
     and rotate it to match its heading
     The sprite needs heading and facing_left. pictures is the (right facing, left facing)
-    pair to choose from: the sprite's facing_textures if it isn't given
+    pair to choose from
     """
-    if pictures is None:
-        pictures = sprite.facing_textures
     # cos(heading) is positive when moving right and negative when moving left
     horizontal = math.cos(sprite.heading)
 
@@ -130,7 +142,6 @@ class Shark(arcade.Sprite):
 
         self.speed = 0.0                    # current speed in pixels per second
         self.boosting = False               # True while boosting (the speed gauge turns orange)
-        self.was_boosting = False           # True when the user was boosting in the previous frame
         self.airborne = False               # True while out of the water (see cross_surface)
 
         # getting unstuck (see check_if_stuck)
@@ -191,20 +202,18 @@ class Shark(arcade.Sprite):
     def eat(self, fish_list):
         """Eat any fish at the shark's mouth: score and health for each"""
         eaten = self.bite(fish_list)
+        self.fish_eaten += len(eaten)
+        # each kind of fish says what it's worth (Fish.SCORE and Fish.HEALTH)
         for fish in eaten:
-            self.fish_eaten += 1
-
-            # each kind of fish says what it's worth (Fish.SCORE and Fish.HEALTH)
-            self.add_score(fish.SCORE)        # add score
-            self.update_health(fish.HEALTH)   # feed the shark
+            self.add_score(fish.SCORE)
+            self.update_health(fish.HEALTH)
         return eaten
 
     def eat_seagulls(self, seagull_list):
         """Eat any seagulls at the shark's mouth (they're in the sky, so it has to jump)"""
         eaten = self.bite(seagull_list)
-        for _ in eaten:
-            self.add_score(SEAGULL_SCORE)
-            self.update_health(SEAGULL_SCORE)
+        self.add_score(SEAGULL_SCORE * len(eaten))
+        self.update_health(SEAGULL_HEALTH_BONUS * len(eaten))
         return eaten
 
     def update_health(self, change):
@@ -241,28 +250,19 @@ class Shark(arcade.Sprite):
             and self.escape_time is None            # or while backing out of a tight spot
         )
 
-        # Player is actively boosting
+        # Player is actively boosting: drain the tank and hold the cooldown at its start
         if self.boosting:
             if not arcade.get_window().debugging:   # Boost tank doesn't drain in debug mode
-                self.boost_timer.update(delta_time) # Update the boost timer (remove boost from
-                                                    # tank)
-            self.cooldown_timer.reset()             # Reset the cooldown
+                self.boost_timer.update(delta_time)
+            self.cooldown_timer.reset()
 
-        # Player was boosting last frame, but not is not
-        elif self.was_boosting:
-            self.cooldown_timer.reset()             # Reset the cooldown timer
-
-        # Cooldown timer is not finished recharging
+        # Stopped boosting: wait out the cooldown before the tank starts to refill
         elif not self.cooldown_timer.is_finished:
-            self.cooldown_timer.update(delta_time)  # Update the cooldown timer
+            self.cooldown_timer.update(delta_time)
 
-        # Player is not boosting and cooldown timer is fully charged
+        # Cooldown is over: refill the boost tank
         else:
-            self.boost_timer.recharge(delta_time)   # Refill the boost tank
-
-        # Note that player was boosting on this frame so that
-        # it is known on the next frame
-        self.was_boosting = self.boosting
+            self.boost_timer.recharge(delta_time)
 
         # 2. and 3. pick the heading and speed for this frame
         if self.escape_time is not None:
@@ -275,8 +275,8 @@ class Shark(arcade.Sprite):
 
         # 4. update the sharks health, depending on how fast it is moving
         # and how long the game has been going: the shark gets hungrier over time
-        # hunger starts at 1 and grows by HUNGER_GROWTH (0.01) every second, a slow steady
-        # climb (1.5 after 50 seconds, 2 after 100), and multiplies how much health it loses
+        # hunger starts at 1 and grows by HUNGER_GROWTH (0.005) every second, a slow steady
+        # climb (1.5 after 100 seconds, 2 after 200), and multiplies how much health it loses
         # scaled by delta_time so health drains at the same rate at any frame rate
         # skipped in debug mode so the shark doesn't starve while testing
         hunger = 1 + HUNGER_GROWTH * self.time_alive
@@ -284,13 +284,7 @@ class Shark(arcade.Sprite):
             self.update_health(-self.speed / KILL_FACTOR * hunger * delta_time)
 
         # 5. move along the heading (tail first while backing out of a tight spot)
-        # cos/sin split the speed into horizontal and vertical parts
-        # scaling by delta_time keeps the shark's speed the same at any frame rate
-        distance = self.speed * delta_time
-        if self.escape_time is not None and self.escape_time < BACK_OUT_TIME:
-            distance = -distance
-        self.center_x += math.cos(self.heading) * distance
-        self.center_y += math.sin(self.heading) * distance
+        move_along_heading(self, delta_time)
         self.distance_traveled += self.speed * delta_time
         self.time_alive += delta_time
 

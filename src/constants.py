@@ -77,7 +77,7 @@ SHARK_TAIL_TURN = 55          # degrees the tail fin turns toward or away from u
 SHARK_TAIL_BEATS_IDLE = 0.8   # tail beats per second while drifting (slowest rate it beats)
 SHARK_TAIL_BEATS_CRUISE = 2.2 # tail beats per second at cruise speed (faster while boosting)
 
-# the player's trail, which enemy sharks follow around corners 
+# the player's trail, which enemy sharks follow around corners
 SHARK_TRAIL_SPACING = 60      # a point every this many pixels
 SHARK_TRAIL_POINTS = 30       # only the newest this many are kept
 
@@ -128,7 +128,7 @@ MAX_HEALTH = 1000         # Shark's starting and max health
 KILL_FACTOR = 25          # health lost per second = speed / KILL_FACTOR
 HUNGER_GROWTH = 0.005     # the shark gets hungrier the longer the game goes on: the health
                           # drain is multiplied by 1 at the start, and the multiplier grows by
-                          # this much every second (2 after 100 seconds, 3 after 200)
+                          # this much every second (1.5 after 100 seconds, 2 after 200)
 FISH_SCORE = 100          # Score achieved by eating a fish
 FISH_HEALTH_BONUS = 20    # Health gained by eating a fish
 
@@ -153,7 +153,7 @@ ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's tur
 
 # attacking and damage
 ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
-ENEMY_SHARK_ATTACK_COOLDOWN = 2.0      # seconds between possible bites 
+ENEMY_SHARK_ATTACK_COOLDOWN = 2.0      # seconds between possible bites
 
 # lunging
 ENEMY_SHARK_LUNGE_RANGE = 300          # lunges at a player when within this distance...
@@ -171,17 +171,17 @@ ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
 ENEMY_SHARK_KNOCKBACK_DISTANCE = 120   # distance that enemy collision knocks player back
 ENEMY_SHARK_KNOCKBACK_SPEED = 400      # pixels/second for knockback
 
-# chasing 
+# chasing
 ENEMY_SHARK_LOST_SIGHT_TIME = 1.5      # if shark can't see player for this much time, it gives up
 ENEMY_SHARK_SIGHT_STEP = 50            # line of sight checks for rock every this many pixels
 ENEMY_SHARK_HALF_WIDTH = 50            # it swims straight at something only when the path is clear
-                                       # this far either side of center 
+                                       # this far either side of center
 ENEMY_SHARK_RETARGET_TIME = 0.15       # seconds between picking what to swim at during a chase
                                        # constant checks are expensive
 ENEMY_SHARK_CORNER_SLOWDOWN = 0.2      # slows to this fraction of its speed for a sharp turn
                                        # (slower = tighter turns, so it doesn't swing into rock)
 
-# patrolling 
+# patrolling
 ENEMY_SHARK_PATROL_SPEED = 150         # swimming speed around its route
 ENEMY_SHARK_RETURN_SPEED = 200         # swimming speed back along its trail after a chase
 ENEMY_SHARK_WAYPOINT_RADIUS = 80       # this close to a route corner or trail point counts as there

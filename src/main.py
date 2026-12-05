@@ -56,7 +56,8 @@ STEER_KEYS = LEFT_KEYS | RIGHT_KEYS | UP_KEYS | DOWN_KEYS
 
 # a soft white dot, arcade's built-in picture for the drops of a splash (see GameView.splash)
 SPRAY = arcade.make_soft_circle_texture(24, FOAM_COLOR)
-EAT_ANIM = arcade.make_soft_circle_texture(20, EAT_COLOR)  # small white dot for the shark eating effect
+# a small light grey dot for the burst where the shark eats something (see eating_burst)
+EAT_ANIM = arcade.make_soft_circle_texture(20, EAT_COLOR)
 EATING_SOUND = arcade.load_sound(str(EATING_SOUND_FILE))
 WATER_SPLASH_SOUND = arcade.load_sound(str(WATER_SPLASH_SOUND_FILE))
 
@@ -69,7 +70,7 @@ def fall(drop):
 def eating_burst(x, y):
     """Create a quick, small burst of grey when the shark eats prey."""
     def spark(_emitter):
-        angle = random.uniform(0, 2 * math.pi)  # angle anywhere randomly in 360 degrees, but it takes radians so 2pi
+        angle = random.uniform(0, math.tau)   # any direction (a full circle is 2 pi radians)
         speed = random.uniform(60, 140) / 60
         return FadeParticle(
             EAT_ANIM,
@@ -132,13 +133,14 @@ class GameView(arcade.View):
         # second camera for the HUD never moves
         self.gui_camera = self.window.make_camera()
 
-        # enemy sharks: decided on only having 1. 
+        # enemy sharks: decided on only having 1
         # (still a SpriteList so it draws like every other sprite; it holds 0 or 1 sharks)
         self.enemy_list = arcade.SpriteList()
         self.spawn_enemy()
         # seconds until a new enemy shark appears after a mine got the last one
         self.enemy_respawn_time = 0.0
-        self.enemy_labels = {}         # debug mode text showing each shark's state
+        # debug mode text above each enemy shark showing its state
+        self.enemy_label = arcade.Text("", 0, 0, arcade.color.RED, 14, anchor_x="center")
 
         # Input state kept up to date by event handlers
         self.keys = set()             # keys currently held down
@@ -232,7 +234,6 @@ class GameView(arcade.View):
                         on_screen=not self.is_off_screen(enemy, margin=0),
                         off_screen=self.is_off_screen(enemy))
             enemy.update(delta_time, self.shark)
-        for enemy in self.enemy_list:
             hit_rock = self.level.keep_out_of_rock(enemy, shark_barriers=True)
             # with the move final, see if it leapt out of the water or fell back in
             self.splash(enemy.cross_surface(), enemy.center_x)
@@ -245,7 +246,7 @@ class GameView(arcade.View):
             # swam into a mine: the mine goes off, and once ENEMY_SHARK_MINE_HITS of them have
             # hit it the shark is gone, the player scores for luring it there,
             # and a new one appears after a while
-            if self.level.mine_touching(enemy):
+            if self.level.hit_mine(enemy):
                 enemy.mine_hits += 1
                 if enemy.mine_hits >= ENEMY_SHARK_MINE_HITS:
                     enemy.remove_from_sprite_lists()
@@ -344,10 +345,11 @@ class GameView(arcade.View):
         # if rock has the shark stuck, it backs out and turns around
         self.shark.check_if_stuck(delta_time, hit_rock)
         # with the move final, see if it leapt out of the water or fell back in
-        was_airborne = self.shark.airborne
         crossing_speed = self.shark.cross_surface()
         self.splash(crossing_speed)
-        if was_airborne and not self.shark.airborne:
+        # splash sound only when it fell back in fast enough to make a visible splash
+        # (not for the little bobs of a shark resting its nose at the surface)
+        if crossing_speed > SPLASH_MIN_SPEED and not self.shark.airborne:
             arcade.play_sound(WATER_SPLASH_SOUND)
         for splash in self.splashes:              # fly the spray, and drop finished splashes
             splash.update(delta_time)
@@ -395,12 +397,6 @@ class GameView(arcade.View):
             effect.update(delta_time)
         self.eating_effects = [effect for effect in self.eating_effects
                                if not effect.can_reap()]
-
-        if self.debugging: # Displays lines of fish while in "debugging mode"
-            for fish in self.fish_list:
-                last_x, last_y = fish.trail[-1]
-                if math.hypot(fish.center_x - last_x, fish.center_y - last_y) > 5:
-                    fish.trail.append((fish.center_x, fish.center_y))
 
         # out of health: the game stops here and the game over screen takes over
         if self.shark.health <= 0:
@@ -472,18 +468,18 @@ class GameView(arcade.View):
         self.level.draw_sand()     # sand of the sea floor, covering the bottom edge of the rock
         self.level.draw_props()    # seaweed and rocks placed in the map
         self.level.draw_vents()    # glow of the volcanic vents
-        self.level.draw_static_objects()  # all static objects
+        self.level.draw_mines()    # mines and their explosions
         self.seagulls.draw()       # seagulls in the sky (behind the shark so it can leap past them)
         for splash in self.splashes:
             splash.draw()          # spray where the shark broke the surface
-        self.shark_list.draw()     # the shark in front of everything
-        for effect in self.eating_effects:
-            effect.draw()
-        self.enemy_list.draw()     # draw enemies
         self.fish_list.draw()      # fish and anglerfish
         for fish in self.fish_list:
             if isinstance(fish, Anglerfish):
                 fish.draw_lure()   # glowing lure, so anglerfish show up in the dark deep water
+        self.enemy_list.draw()     # the enemy shark
+        self.shark_list.draw()     # the player's shark in front of everything
+        for effect in self.eating_effects:
+            effect.draw()          # bursts where the shark ate something, over its mouth
 
         if self.debugging:
             self.show_hit_boxes_and_path_lines()
@@ -494,7 +490,10 @@ class GameView(arcade.View):
         self.hud.draw_hud()         # health, speed, boost and depth gauges plus the controls strip
 
     def show_hit_boxes_and_path_lines(self):
-        """Debug mode: outline every hit box in red and draw each fish's path so far"""
+        """
+        Debug mode: outline every hit box in red, and draw the player's trail and the enemy
+        shark's routes, barriers, trail and target
+        """
         self.shark.draw_hit_box(color=arcade.color.RED, line_thickness=1)
         if len(self.shark.trail) > 1:   # the player's trail that enemy sharks follow
             arcade.draw_line_strip(self.shark.trail, arcade.color.WHITE, 1)
@@ -505,10 +504,6 @@ class GameView(arcade.View):
 
         for fish in self.fish_list:
             fish.draw_hit_box(color=arcade.color.RED, line_thickness=1)
-
-            # draw this fish's path so far
-            #if len(fish.trail) > 1:
-                #arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
 
         # patrol routes in light blue
         for route in self.level.patrol_routes:
@@ -528,10 +523,9 @@ class GameView(arcade.View):
                                  arcade.color.YELLOW, 1)
             corner_x, corner_y = enemy.route[enemy.next_corner]
             arcade.draw_circle_outline(corner_x, corner_y, 20, arcade.color.LIGHT_BLUE, 2)
-            
+
             # its state above it, e.g. "chase 2.4s"
-            label = self.enemy_labels.setdefault(
-                enemy, arcade.Text("", 0, 0, arcade.color.RED, 14, anchor_x="center"))
+            label = self.enemy_label
             label.text = f"{enemy.state} {enemy.state_time:.1f}s"
             if enemy.escape_time is not None:
                 label.text += " backing out"

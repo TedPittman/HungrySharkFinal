@@ -1,7 +1,7 @@
 [project]
 name = "hungry-shark"
 version = "0.1.0"
-description = "Add your description here"
+description = "A Hungry Shark style game written with Python Arcade"
 readme = "README.md"
 authors = [
     { name = "Ted Pittman", email = "edward.l.pittman@outlook.com" }

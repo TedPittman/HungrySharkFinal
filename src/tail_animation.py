@@ -129,7 +129,7 @@ def tail_swing(along, beat):
     """
     # sin goes toward us, back through the middle, away from us and back again in one beat
     # bits further down the tail run a little behind (TIP_DELAY) so tail ripples like a wave
-    # along * along somehow keeps front of the tail almost still and lets the tip swing the most
+    # squaring along keeps the front of the tail almost still and lets the tip swing the most
     return along * along * math.sin(beat - TIP_DELAY * along)
 
 
