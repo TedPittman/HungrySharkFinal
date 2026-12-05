@@ -5,12 +5,15 @@ import math
 import random
 import arcade
 from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED,
-                       FISH_FLEE_SPEED, FISH_ACCELERATION, FISH_DECELERATION, WORLD_WIDTH,
+                       FISH_FLEE_SPEED, FISH_ACCELERATION, FISH_DECELERATION,
                        FISH_TURN_RATE, FLOOR_Y, FISH_PATH, FISH_ESCAPE_RADIUS, FISH_FLEE_DISTANCE,
-                       FISH_FLEE_SPREAD)
-from level import SURFACE_Y   # the water line, from the map
+                       FISH_FLEE_SPREAD, FISH_TAIL_BEATS_FLEE, FISH_TAIL_BEATS_IDLE,
+                       FISH_TAIL_START, FISH_TAIL_TURN)
+from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
 # fish steer the same way as the shark
 from shark import angle_difference, point_along_heading
+# and swim with the same kind of tail beat
+from tail_animation import beat_tail, make_swim_frames, swim_frame
 
 
 class Fish(arcade.Sprite):
@@ -20,11 +23,16 @@ class Fish(arcade.Sprite):
         picture = arcade.texture.default_texture_cache.load_or_get_texture(
                     IMAGES / FISH_1_IMAGE)
 
-        facing_right = picture.flip_left_right() if FISH_1_IMAGE_FACES_LEFT else picture
-        super().__init__(facing_right, center_x=x, center_y=y)
+        # the swimming animation: the picture with its tail bent a little more each frame
+        # facing right and facing left, made once and shared by every fish (tail_animation.py)
+        self.swim_frames = make_swim_frames(picture, FISH_1_IMAGE_FACES_LEFT,
+                                            FISH_TAIL_START, FISH_TAIL_TURN)
+        super().__init__(self.swim_frames[0][0], center_x=x, center_y=y)
 
-        self.facing_textures = (facing_right, facing_right.flip_top_bottom())
-        self.scale = FISH_LENGTH / facing_right.width
+        self.scale = FISH_LENGTH / picture.width
+        # how far through a tail beat it is (0 to 1):
+        # each fish starts somewhere different so they don't all flap in unison
+        self.tail_beat = random.random()
 
         self.heading = 0.0          # direction the shark points in radians: 0 = right, pi/2 = up
         self.speed = 0.0            # current speed in pixels per second
@@ -96,7 +104,9 @@ class Fish(arcade.Sprite):
         # 4. stay inside the world, below the surface and above the sand
         self._keep_in_bounds()
 
-        # 5. point the picture the way the fish is heading
+        # 5. beat the tail (faster while fleeing) and point the picture the way the fish is heading
+        self.tail_beat = beat_tail(self.tail_beat, self.speed, FISH_FLEE_SPEED,
+                                   (FISH_TAIL_BEATS_IDLE, FISH_TAIL_BEATS_FLEE), delta_time)
         self.face_heading()
 
         # 6. If fish is in bounds of fish path pick a new path
@@ -176,5 +186,6 @@ class Fish(arcade.Sprite):
 
     def face_heading(self):
         """Pick the right picture and rotate it to match the heading
-        (public because the level calls it after undoing a turn into rock)"""
-        point_along_heading(self)
+        (public because the level calls it after undoing a turn into rock)
+        picture is the swim frame for how far through the tail beat it is"""
+        point_along_heading(self, swim_frame(self.swim_frames, self.tail_beat))

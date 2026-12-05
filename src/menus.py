@@ -254,6 +254,13 @@ class GameOverView(Screen):
         self.ui.draw()
 
 
+def play_time(seconds):
+    """Seconds as m:ss, or h:mm:ss once it's an hour or more"""
+    minutes, seconds = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes}:{seconds:02d}"
+
+
 class LeaderboardView(Screen):
     """
     The best scores one row per player
@@ -273,27 +280,42 @@ class LeaderboardView(Screen):
         self.status = centered_text("Saving your score..." if highlight else "Loading...", 135,
                                     size=12)
         # see-through panel behind the table: room for a header and LEADERBOARD_SIZE rows
-        self.panel = arcade.LRBT(CENTER_X - 300, CENTER_X + 300, 160, 600)
+        self.panel = arcade.LRBT(CENTER_X - 560, CENTER_X + 560, 160, 600)
 
     def build_table(self):
-        """One Text for every cell: rank, name and score on each row, header on top"""
-        # x positions of the three columns
-        rank_x, name_x, score_x = CENTER_X - 230, CENTER_X - 170, CENTER_X + 230
+        """
+        One Text for every cell, header on top: rank, name, best score, games played, and the
+        player's totals over every game (distance swum, fish eaten, time played)
+        """
+        # x position of each column: the name is left-aligned, the rest line up on the right
+        rank_x, name_x = CENTER_X - 525, CENTER_X - 505
+        number_columns = [CENTER_X - 140, CENTER_X - 15, CENTER_X + 190, CENTER_X + 345,
+                          CENTER_X + 520]
+        headers = ["Best", "Games", "Total distance", "Total fish", "Total time"]
+
         table = [
             arcade.Text("#", rank_x, 575, TEXT_COLOR, 14, bold=True, anchor_x="right",
                         anchor_y="center"),
             arcade.Text("Name", name_x, 575, TEXT_COLOR, 14, bold=True, anchor_y="center"),
-            arcade.Text("Best score", score_x, 575, TEXT_COLOR, 14, bold=True, anchor_x="right",
-                        anchor_y="center"),
         ]
-        for rank, (name, score) in enumerate(self.request.rows, start=1):
+        for header, x in zip(headers, number_columns):
+            table.append(arcade.Text(header, x, 575, TEXT_COLOR, 14, bold=True,
+                                     anchor_x="right", anchor_y="center"))
+
+        for rank, row in enumerate(self.request.rows, start=1):
+            name, best, games, distance, fish, seconds = row
             y = 575 - rank * 38   # each row 38 pixels below the one above
             color = HIGHLIGHT_COLOR if name == self.highlight else TITLE_COLOR
+            # long names are cut short so they don't run into the Best column
+            shown_name = name if len(name) <= 16 else name[:15] + "…"
+            cells = [str(best), str(games), f"{distance:,} m", str(fish), play_time(seconds)]
             table += [
                 arcade.Text(str(rank), rank_x, y, color, 16, anchor_x="right", anchor_y="center"),
-                arcade.Text(name, name_x, y, color, 16, anchor_y="center"),
-                arcade.Text(str(score), score_x, y, color, 16, anchor_x="right", anchor_y="center"),
+                arcade.Text(shown_name, name_x, y, color, 16, anchor_y="center"),
             ]
+            for cell, x in zip(cells, number_columns):
+                table.append(arcade.Text(cell, x, y, color, 16, anchor_x="right",
+                                         anchor_y="center"))
         return table
 
     def on_update(self, delta_time):
@@ -303,7 +325,7 @@ class LeaderboardView(Screen):
             note = self.request.note
             if not self.request.rows:
                 note = "No scores yet. Play a game!      " + note
-            elif self.highlight and self.highlight not in [name for name, _ in self.request.rows]:
+            elif self.highlight and self.highlight not in [row[0] for row in self.request.rows]:
                 note = f"{self.highlight} isn't in the top {LEADERBOARD_SIZE} yet      " + note
             self.status.text = note
 

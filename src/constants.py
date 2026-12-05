@@ -15,9 +15,14 @@ IMAGES = Path(__file__).resolve().parent.parent / "images"
 MAP_FILE = Path(__file__).resolve().parent.parent / "maps" / "ocean.tmj"
 
 # rock from the map
-ROCK_COLOR_DEEP = (34, 40, 52)        # rock color near the sea floor
-ROCK_COLOR_SHALLOW = (92, 100, 116)   # rock color near the surface
-ROCK_EDGE_COLOR = (128, 136, 150)     # outline around every rock
+# every outline on the rock layer is rock, unless it has a custom property "material" set to
+# one of the other names here (the beach is sand, the pier and shipwreck are wood)
+# colors for each: (near the sea floor, near the surface, outline)
+MATERIAL_COLORS = {
+    "rock": ((34, 40, 52), (92, 100, 116), (128, 136, 150)),
+    "sand": ((196, 186, 146), (233, 223, 179), (247, 237, 190)),   # same as the sand tiles
+    "wood": ((60, 40, 24), (138, 96, 58), (96, 66, 40)),
+}
 VENT_GLOW_COLOR = (255, 120, 40, 170) # orange glow of volcanic vents (R, G, B, alpha: 0 =
                                       # invisible, 255 = solid)
 
@@ -38,19 +43,26 @@ BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: shows wherever
 # y growing upward, x growing to the right
 
 TILE_SIZE = 128                   # each sand tile image is 128 x 128 pixels
-WORLD_WIDTH = 70 * TILE_SIZE      # 70 tiles across (8960 px), wider than the window
-# the water's surface (SURFACE_Y) and the top of the world (WORLD_HEIGHT) come from
-# the "sky" rectangle in the map, so they're in level.py
-SAND_ROWS = 2                    # how many rows of sand tiles are stacked at the bottom
-# Height of the top of the sand
+# the width of the world, the water's surface (SURFACE_Y) and the top of the world
+# (WORLD_HEIGHT) all come from the map, so they're in level.py
+# Nothing can swim lower than this: the top of the two rows of sand along the very bottom
+# of the world (where the map's sand layer has them; rock covers the rest of the bottom)
 # wavy edge on the top tile starts a little
 # below the top of the image, so subtract a few pixels
-FLOOR_Y = SAND_ROWS * TILE_SIZE - 12
+FLOOR_Y = 2 * TILE_SIZE - 12
+# the water gets darker toward the bottom of the world (the abyss): it fades from
+# BACKGROUND_COLOR at this height down to DEEP_WATER_COLOR at the very bottom
+DEEP_WATER_HEIGHT = 12 * TILE_SIZE
+DEEP_WATER_COLOR = (4, 24, 46)
 
 # shark picture
 SHARK_IMAGE = "great_white_shark.webp"
 # which way shark in picture is facing
 SHARK_IMAGE_FACES_LEFT = True
+
+# fish picture
+FISH_1_IMAGE = "fish_1.webp"
+FISH_1_IMAGE_FACES_LEFT = True
 
 # shark tail animation: back of the picture is bent into a side to side tail beat
 SHARK_TAIL_FRAMES = 16        # pictures in one tail beat (more is smoother)
@@ -59,15 +71,21 @@ SHARK_TAIL_TURN = 55          # degrees the tail fin turns toward or away from u
 SHARK_TAIL_BEATS_IDLE = 0.8   # tail beats per second while drifting (slowest rate it beats)
 SHARK_TAIL_BEATS_CRUISE = 2.2 # tail beats per second at cruise speed (faster while boosting)
 
-# fish picture
-FISH_1_IMAGE = "fish_1.webp"
-FISH_1_IMAGE_FACES_LEFT = True
+# the player's trail, which enemy sharks follow around corners 
+SHARK_TRAIL_SPACING = 60      # a point every this many pixels
+SHARK_TRAIL_POINTS = 30       # only the newest this many are kept
+
+# fish tail animation (made the same way as the shark's see tail_animation.py)
+FISH_TAIL_START = 0.45        # fish's tail is a bigger part of its body so it bends further forward
+FISH_TAIL_TURN = 75           # degrees the tail fin turns at each sweep end
+FISH_TAIL_BEATS_IDLE = 2.0    # tail beats per second while swimming around
+FISH_TAIL_BEATS_FLEE = 5.0    # tail beats per second at flee speed
 
 # shark movement
 SHARK_LENGTH = 150        # how long the shark appears on screen in pixels
 SHARK_IDLE_SPEED = 45     # gentle drift when there's no input (never fully stops)
 SHARK_CRUISE_SPEED = 280  # normal top speed in pixels per second
-SHARK_ACCELERATION = 650  # how quickly speed rises in pixels per second
+SHARK_ACCELERATION = 550  # how quickly speed rises in pixels per second
 SHARK_DECELERATION = 420  # how quickly speed falls in pixels per second
 SHARK_TURN_RATE = 3.6     # fastest the shark can turn in radians per second (3.6 ~= 206 degrees)
 MOUSE_DEAD_ZONE = 40      # cursor closer than this to the shark means "slow down"
@@ -101,44 +119,83 @@ SHARK_EAT_HIT_BOX_POINTS = [(200, -50), (300, -50), (300, 25), (200, 50)]
 
 # health and score
 MAX_HEALTH = 1000         # Shark's starting and max health
-KILL_FACTOR = 11.7        # health lost per second = speed / KILL_FACTOR
-                          # (cruising at 280 px/s costs about 24/s)
+KILL_FACTOR = 25          # health lost per second = speed / KILL_FACTOR
+HUNGER_GROWTH = 0.005     # the shark gets hungrier the longer the game goes on: the health
+                          # drain is multiplied by 1 at the start, and the multiplier grows by
+                          # this much every second (2 after 100 seconds, 3 after 200)
 FISH_SCORE = 100          # Score achieved by eating a fish
+FISH_HEALTH_BONUS = 20    # Health gained by eating a fish
 
 # boosting
 MAX_BOOST = 5             # Max number of seconds player can boost for consecutively
-BOOST_SPEED = 560         # top speed while boosting
-COOLDOWN = 5              # Cooldown time before boost begins to recharge
+BOOST_SPEED = 500         # top speed while boosting
+COOLDOWN = 2              # Cooldown time before boost begins to recharge
 BOOST_TURN_FACTOR = 0.7   # turning is slower while boosting so fast turns make wider arcs
 
-# enemy shark
-ENEMY_SHARK_LENGTH = 200          # bigger than the player's 150 so it reads as a real threat
-ENEMY_SHARK_IDLE_SPEED = 60       # drift speed with no target in range
-ENEMY_SHARK_CRUISE_SPEED = 350    # faster than the player's cruise speed,
-ENEMY_SHARK_ACCELERATION = 500    # pixels/second^2 speeding up
-ENEMY_SHARK_DECELERATION = 350    # pixels/second^2 slowing down
-ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate
-
-# enemy shark damage
-ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
-ENEMY_SHARK_ATTACK_COOLDOWN = 1.0      # seconds between bites on the same contact
-ENEMY_SHARK_SMELL_RADIUS = 1500        # distance at which shark can deteect player
-ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
-ENEMY_SHARK_KNOCKBACK_DISTANCE = 80    # distance that enemy collision knocks player back
-ENEMY_SHARK_KNOCKBACK_SPEED = 600      # pixels/second for knockback
-
-# timers
+# boost timer
 TIMER_POSITION_X = 285                      # Horizontal position of center of boost timer
 TIMER_POSITION_Y = SCREEN_HEIGHT - 46       # Vertical position of center of boost timer
 TIMER_RADIUS = 20                           # Radius of boost timer
 TIMER_THICKNESS = 8                         # Thickness of circle outline border
 
-SCORE_POSITION_X = SCREEN_WIDTH - 100
-SCORE_POSITION_Y = SCREEN_HEIGHT - 20
+# ENEMY SHARK
+ENEMY_SHARK_LENGTH = 200          # bigger than the player's 150 so it reads as a real threat
+ENEMY_SHARK_CRUISE_SPEED = 300    # just faster than the player's cruise speed (280)
+ENEMY_SHARK_ACCELERATION = 500    # pixels/second^2 speeding up
+ENEMY_SHARK_DECELERATION = 350    # pixels/second^2 slowing down
+ENEMY_SHARK_TURN_RATE = 2.4       # radians/second, slower than the player's turn rate
+
+# attacking and damage
+ENEMY_SHARK_DAMAGE = MAX_HEALTH * 0.1  # health lost per bite
+ENEMY_SHARK_ATTACK_COOLDOWN = 2.0      # seconds between possible bites 
+
+# lunging
+ENEMY_SHARK_LUNGE_RANGE = 300          # lunges at a player when within this distance...
+ENEMY_SHARK_LUNGE_AIM = math.radians(25)   # ...and within this angle of where it's heading
+ENEMY_SHARK_LUNGE_WINDUP = 0.6         # seconds that it slows down before lunge
+ENEMY_SHARK_LUNGE_WINDUP_SLOWDOWN = 0.4    # fraction of its speed during the warning
+ENEMY_SHARK_LUNGE_SPEED = 600          # burst speed, faster than the player's boost
+ENEMY_SHARK_LUNGE_TIME = 0.6           # seconds the burst lasts
+ENEMY_SHARK_LUNGE_COOLDOWN = 3.0       # seconds before it can lunge again
+ENEMY_SHARK_BITE_RECOIL = 0.5          # its speed drops to this fraction of cruise the moment it
+                                       # bites, then it speeds back up as usual
+
+# knockback
+ENEMY_SHARK_PUSH_SPEED = 400           # speed at which enemy pushes player
+ENEMY_SHARK_KNOCKBACK_DISTANCE = 120   # distance that enemy collision knocks player back
+ENEMY_SHARK_KNOCKBACK_SPEED = 400      # pixels/second for knockback
+
+# chasing 
+ENEMY_SHARK_LOST_SIGHT_TIME = 1.5      # if shark can't see player for this much time, it gives up
+ENEMY_SHARK_SIGHT_STEP = 50            # line of sight checks for rock every this many pixels
+ENEMY_SHARK_HALF_WIDTH = 50            # it swims straight at something only when the path is clear
+                                       # this far either side of center 
+ENEMY_SHARK_RETARGET_TIME = 0.15       # seconds between picking what to swim at during a chase
+                                       # constant checks are expensive
+ENEMY_SHARK_CORNER_SLOWDOWN = 0.2      # slows to this fraction of its speed for a sharp turn
+                                       # (slower = tighter turns, so it doesn't swing into rock)
+
+# patrolling 
+ENEMY_SHARK_PATROL_SPEED = 150         # swimming speed around its route
+ENEMY_SHARK_RETURN_SPEED = 200         # swimming speed back along its trail after a chase
+ENEMY_SHARK_WAYPOINT_RADIUS = 80       # this close to a route corner or trail point counts as there
+ENEMY_SHARK_TRAIL_SPACING = 60         # while chasing it drops a trail point this many pixels apart
+
+# spawning
+ENEMY_SHARK_MIN_SPAWN_DISTANCE = 2000  # the shark (re)spawns at a route corner at least this far
+                                       # from the player
+ENEMY_SHARK_OFFSCREEN_MARGIN = 200     # how far past the screen edge counts as off screen
+ENEMY_SHARK_RELOCATE_TIME = 30.0       # a shark that hasn't chased the player for this many
+                                       # seconds is moved (out of sight) to the patrol route
+                                       # nearest the player
+
+ENEMY_SHARK_KILL_SCORE = 500           # score for luring the enemy shark into a mine
+ENEMY_SHARK_RESPAWN_TIME = 20          # seconds after a mine gets it before a new one appears
 
 # seagulls flying over the water (see seagulls.py)
 # where they are, how big and how fast is set in the map: pictures on its "seagulls" layer
-SEAGULL_SCORE = 250           # score and health for catching one
+SEAGULL_SCORE = 250           # score for catching one
+SEAGULL_HEALTH_BONUS = 100    # health for catching one
 SEAGULL_RESPAWN_TIME = 6.0    # seconds before an eaten seagull flies back in where it was placed
 
 # fish movement
@@ -198,6 +255,13 @@ BAR_HEIGHT = 14                   # thickness of the bar
 HEALTH_GAUGE_BOTTOM = 40
 SPEED_GAUGE_BOTTOM = 80
 DEPTH_GAUGE_BOTTOM = 120
+
+# score listing position
+SCORE_POSITION_X = SCREEN_WIDTH - 20        # distance from right of screen
+SCORE_POSITION_Y = SCREEN_HEIGHT - 30       # distance from top of screen
+
+CLOCK_POSITION_X = SCORE_POSITION_X         # aligned with score
+CLOCK_POSITION_Y = SCORE_POSITION_Y - 20    # vertical gap between score and clock
 
 # Icon image files
 DEPTH_ICON = "depth_icon.png"
