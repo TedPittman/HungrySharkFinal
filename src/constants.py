@@ -35,8 +35,8 @@ MAXIMIZED = True                                    # start with the window maxi
 SCREEN_WIDTH = 1280                                 # window width, in pixels
 SCREEN_HEIGHT = 720                                 # window height, in pixels
 SCREEN_TITLE = "Hungry Shark (Stage 1: Swimming)"   # text shown in the title bar
-BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: shows wherever the sky and sand
-                                                    # don't (R, G, B)
+BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: the menus' background, and the
+                                                    # water's color at DEEP_WATER_HEIGHT (R, G, B)
 
 # world
 # World coordinates are in pixels with (0, 0) at bottom-left corner and
@@ -50,8 +50,9 @@ TILE_SIZE = 128                   # each sand tile image is 128 x 128 pixels
 # wavy edge on the top tile starts a little
 # below the top of the image, so subtract a few pixels
 FLOOR_Y = 2 * TILE_SIZE - 12
-# the water gets darker toward the bottom of the world (the abyss): it fades from
-# BACKGROUND_COLOR at this height down to DEEP_WATER_COLOR at the very bottom
+# the water gets darker the deeper it is: it fades from SHALLOW_WATER_COLOR at the surface to
+# BACKGROUND_COLOR at DEEP_WATER_HEIGHT, and on to DEEP_WATER_COLOR at the very bottom (the abyss)
+SHALLOW_WATER_COLOR = (44, 136, 182)
 DEEP_WATER_HEIGHT = 12 * TILE_SIZE
 DEEP_WATER_COLOR = (4, 24, 46)
 
@@ -233,6 +234,16 @@ WAVE_LENGTH = 256                 # distance from one wave crest to the next, in
 WAVE_SPEED = 38                   # how fast the waves roll right, pixels per second (a fainter line
                                   # behind rolls left)
 
+# sunlight shining down through the water from the surface (see Level._build_sunlight)
+SUNLIGHT_COLOR = (215, 245, 255, 60)  # color of the light at the top of a beam (R, G, B, alpha:
+                                      # 0 = invisible, 255 = solid); it fades out below that
+SUNLIGHT_LENGTH = 1700            # how far down the beams reach, in pixels
+SUNLIGHT_LEAN = 420               # how far right the bottom of a beam is from its top, in pixels
+SUNLIGHT_WIDTH = (120, 320)       # narrowest and widest a beam can be, in pixels
+SUNLIGHT_SPACING = 320            # distance from one beam to the next, in pixels
+SUNLIGHT_PARALLAX = 0.5           # how fast the beams slide past compared with the water
+                                  # (1 = same speed, smaller looks further away)
+
 # HUD
 PANEL_COLOR = (0, 20, 40, 150)    # see through backing behind HUD text (R, G, B, alpha)
 TEXT_COLOR = (220, 235, 245)      # light text color
@@ -283,14 +294,21 @@ CONTROLS_HEIGHT = 40             # height of the strip behind the controls text
 
 # bubbles
 BUBBLE_SPAWN_RATE = 4     # new ambient bubbles per second
-BUBBLE_MAX = 150           # hard cap on how many exist at once
-BUBBLE_MIN_SIZE = 6        # smallest bubble diameter in pixels
-BUBBLE_MAX_SIZE = 24       # largest bubble diameter in pixels
-BUBBLE_MIN_RISE = 40       # rise speed of the smallest bubbles (pixels per second)
-BUBBLE_MAX_RISE = 120      # rise speed of the largest bubbles
+BUBBLE_MAX = 150           # no new ambient bubbles while this many exist not counting vents'
+AMBIENT_BUBBLE_SIZE = (3, 8)   # smallest and largest diameter of the bubbles drifting around
+BUBBLE_MIN_SIZE = 6        # smallest diameter of the vents' and splashes' bubbles, in pixels
+# bigger bubbles rise faster: one BUBBLE_MIN_SIZE across rises at BUBBLE_MIN_RISE, one
+# BUBBLE_MAX_SIZE across at BUBBLE_MAX_RISE, and other sizes in proportion
+BUBBLE_MAX_SIZE = 24
+BUBBLE_MIN_RISE = 40       # pixels per second
+BUBBLE_MAX_RISE = 120
 BUBBLE_SWAY = 10           # sideways sway distance in pixels
 BUBBLE_FADE_IN = 0.6       # seconds to fade in after spawning
-BUBBLE_OFF_KILL = 150      # how far off-screen a bubble can drift before it's removed
+BUBBLE_OFF_KILL = 150      # how far off screen a bubble can drift before it's removed
+SHARK_BUBBLES_SWIM = 5     # bubbles per second off the shark's tail while it swims
+SHARK_BUBBLES_BOOST = 15   # bubbles per second off its tail while it boosts
+SHARK_BUBBLE_SIZE = (2, 4) # smallest and largest diameter of those bubbles in pixels
+SHARK_BUBBLE_LIFE = 2.0    # seconds each of those bubbles lasts before it pops
 
 # menus (main menu, game over, leaderboard)
 TITLE_COLOR = (255, 255, 255)        # big headings

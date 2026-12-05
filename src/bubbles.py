@@ -7,9 +7,10 @@ import math
 import random
 import arcade
 from PIL import Image, ImageDraw
-from constants import (BUBBLE_OFF_KILL, BUBBLE_FADE_IN, BUBBLE_MAX, BUBBLE_MAX_RISE,
-                       BUBBLE_MAX_SIZE, BUBBLE_MIN_RISE, BUBBLE_MIN_SIZE, BUBBLE_SPAWN_RATE,
-                       BUBBLE_SWAY, FLOOR_Y)
+from constants import (AMBIENT_BUBBLE_SIZE, BUBBLE_OFF_KILL, BUBBLE_FADE_IN, BUBBLE_MAX,
+                       BUBBLE_MAX_RISE, BUBBLE_MAX_SIZE, BUBBLE_MIN_RISE, BUBBLE_MIN_SIZE,
+                       BUBBLE_SPAWN_RATE, BUBBLE_SWAY, FLOOR_Y, SHARK_BUBBLE_LIFE,
+                       SHARK_BUBBLE_SIZE)
 from level import SURFACE_Y   # the water line, from the map
 
 
@@ -25,9 +26,11 @@ def make_bubble_texture(size=64):
 
 class Bubble(arcade.Sprite):
     """One bubble rising and swaying fading in when it appears"""
-    def __init__(self, texture, x, y, diameter):
+    def __init__(self, texture, x, y, diameter, top=SURFACE_Y):
         super().__init__(texture, center_x=x, center_y=y)
         self.scale = diameter / texture.width
+        self.top_y = top   # pops when it rises this high: the surface or the top of its vent
+        self.pop_age = math.inf   # or when it's this many seconds old (BubbleField.trail)
 
         # Bigger bubbles rise faster
         size_fraction = (diameter - BUBBLE_MIN_SIZE) / (BUBBLE_MAX_SIZE - BUBBLE_MIN_SIZE)
@@ -58,7 +61,10 @@ class BubbleField:
     def __init__(self):
         self.texture = make_bubble_texture()
         self.bubbles = arcade.SpriteList()
+        # the vents' bubbles are kept even off screen
+        self.vent_bubbles = arcade.SpriteList()
         self.spawn_timer = 0.0   # builds up until it's time for the next bubble
+        self.trail_timer = 0.0   # builds up to the next bubble off the shark's tail (see trail)
 
     def _spawn(self, x, y, diameter):
         self.bubbles.append(Bubble(self.texture, x, y, diameter))
@@ -75,17 +81,36 @@ class BubbleField:
         high = min(top, SURFACE_Y)
         if low >= high:
             return
-        diameter = random.uniform(BUBBLE_MIN_SIZE, BUBBLE_MAX_SIZE)
+        diameter = random.uniform(*AMBIENT_BUBBLE_SIZE)
         self._spawn(random.uniform(left, right), random.uniform(low, high), diameter)
         if age_skip:
             self.bubbles[-1].age = BUBBLE_FADE_IN   # already fully faded in
 
-    def emit(self, x, y, count, area):
-        """Release count bubbles at x, y"""
+    def emit(self, x, y, count, area, top=None):
+        """
+        Release count bubbles around x, y (up to area away in each direction)
+        top: for a vent's bubbles, the height they pop at (go in vent_bubbles)
+        """
         for _ in range(count):
             diameter = random.uniform(BUBBLE_MIN_SIZE, BUBBLE_MIN_SIZE * 1.8)
-            self._spawn(x + random.uniform(area * -1, area), y + random.uniform(area * -1, area),
-                        diameter)
+            bubble_x = x + random.uniform(-area, area)
+            bubble_y = y + random.uniform(-area, area)
+            if top is None:
+                self._spawn(bubble_x, bubble_y, diameter)
+            else:
+                self.vent_bubbles.append(Bubble(self.texture, bubble_x, bubble_y, diameter, top))
+
+    def trail(self, x, y, rate, delta_time):
+        """release bubbles at x, y, rate of them a second: trail off the shark tail"""
+        # add this frame's share of a bubble then release the whole ones (like vents)
+        self.trail_timer += rate * delta_time
+        while self.trail_timer >= 1:
+            self.trail_timer -= 1
+            self._spawn(x + random.uniform(-6, 6), y + random.uniform(-6, 6),
+                        random.uniform(*SHARK_BUBBLE_SIZE))
+            bubble = self.bubbles[-1]
+            bubble.age = BUBBLE_FADE_IN   # no fading in, come straight off the tail
+            bubble.pop_age = bubble.age + SHARK_BUBBLE_LIFE   # pop SHARK_BUBBLE_LIFE from now
 
     def update(self, delta_time, view):
         """Release new bubbles, move them all, and pop ones at the surface or far off screen"""
@@ -99,7 +124,7 @@ class BubbleField:
             if len(self.bubbles) < BUBBLE_MAX:
                 self._spawn_in_view(view)
 
-        # pop bubbles out of view
+        # pop bubbles out of view, at the surface, or old enough (shark's trail)
         # the list is copied because items are removed during the loop
         for bubble in list(self.bubbles):
             bubble.update(delta_time)
@@ -109,9 +134,17 @@ class BubbleField:
                           or bubble.center_y < bottom - BUBBLE_OFF_KILL
                           or bubble.center_x < left - BUBBLE_OFF_KILL
                           or bubble.center_x > right + BUBBLE_OFF_KILL)
-            if at_surface or off_screen:
+            too_old = bubble.age >= bubble.pop_age
+            if at_surface or off_screen or too_old:
+                bubble.remove_from_sprite_lists()
+
+        # a vent's bubbles pop at the defined top of the vent
+        for bubble in list(self.vent_bubbles):
+            bubble.update(delta_time)
+            if bubble.center_y >= bubble.top_y:
                 bubble.remove_from_sprite_lists()
 
     def draw(self):
         """Draw every bubble"""
         self.bubbles.draw()
+        self.vent_bubbles.draw()

@@ -36,6 +36,7 @@ Game reads these layers by name:
 
 import json
 import math
+import random
 
 import arcade
 from arcade.geometry import is_point_in_polygon
@@ -49,8 +50,10 @@ from arcade.shape_list import (ShapeElementList, create_line_loop, create_line_s
 # arcade has a similar earclip function, but it fills some concave shapes wrong
 from pyglet.extlibs.earcut import earcut
 from static_objects import Mine, check_contacts
-from constants import (BACKGROUND_COLOR, BUBBLE_OFF_KILL, DEEP_WATER_COLOR, DEEP_WATER_HEIGHT,
-                       FOAM_COLOR, IMAGES, MAP_FILE, MATERIAL_COLORS, SKY_HORIZON, SKY_TOP,
+from constants import (BACKGROUND_COLOR, BUBBLE_MIN_RISE, DEEP_WATER_COLOR, DEEP_WATER_HEIGHT,
+                       FOAM_COLOR, IMAGES, MAP_FILE, MATERIAL_COLORS, SCREEN_WIDTH,
+                       SHALLOW_WATER_COLOR, SKY_HORIZON, SKY_TOP, SUNLIGHT_COLOR, SUNLIGHT_LEAN,
+                       SUNLIGHT_LENGTH, SUNLIGHT_PARALLAX, SUNLIGHT_SPACING, SUNLIGHT_WIDTH,
                        TILE_SIZE, VENT_GLOW_COLOR, WAVE_LENGTH, WAVE_SPEED, MINE_DAMAGE,
                        MINE_WIDTH)
 
@@ -189,6 +192,8 @@ class Vent:
         # bubbles and the glow come out of the middle of the bottom edge
         self.mouth_x = self.area.center.x
         self.mouth_y = self.area.bottom
+        # and the bubbles pop at the top edge (never above the water)
+        self.bubble_top = min(self.area.top, SURFACE_Y)
         # counts up in fractions of a bubble; a whole number means release that many
         self.bubble_timer = 0.0
 
@@ -239,7 +244,8 @@ class Level:
         # the rock, sky and wave drawings never change shape, so build them once here
         # (the waves just slide along, see update)
         self.rock_shapes = self._build_rock_shapes()
-        self.deep_water = self._build_deep_water()
+        self.water = self._build_water()
+        self.sunlight = self._build_sunlight()
         self.sky = self._build_sky()
         self.waves = self._build_waves()
         self.time = 0.0   # seconds since the level started, for rolling the waves
@@ -309,16 +315,41 @@ class Level:
                                               center_y=bottom + TILE_SIZE / 2))
         return sand
 
+    # both water and sunlight give each corner of a shape its own color and the colors
+    # blend in between like the gradients example
+    # https://api.arcade.academy/en/3.3.1/example_code/gradients.html
     @staticmethod
-    def _build_deep_water():
-        # one rectangle across the bottom of the world, DEEP_WATER_HEIGHT tall, fading from
-        # dark at the very bottom up to the normal ocean blue at its top edge
-        # corners order: bottom-left, bottom-right, top-right, top-left
+    def _build_water():
+        # the water gets darker the deeper it is: one rectangle across the world from each of
+        # these heights to the next fading between their colors
+        # (up to SKY_BOTTOM so water fills the wave crests)
+        stops = [(0, DEEP_WATER_COLOR), (DEEP_WATER_HEIGHT, BACKGROUND_COLOR),
+                 (SKY_BOTTOM, SHALLOW_WATER_COLOR)]
         shapes = ShapeElementList()
-        corners = [(0, 0), (WORLD_WIDTH, 0),
-                   (WORLD_WIDTH, DEEP_WATER_HEIGHT), (0, DEEP_WATER_HEIGHT)]
-        colors = [DEEP_WATER_COLOR + (255,)] * 2 + [BACKGROUND_COLOR + (255,)] * 2
-        shapes.append(create_rectangle_filled_with_colors(corners, colors))
+        for (bottom, bottom_color), (top, top_color) in zip(stops, stops[1:]):
+            # corners order: bottom-left, bottom-right, top-right, top-left
+            corners = [(0, bottom), (WORLD_WIDTH, bottom), (WORLD_WIDTH, top), (0, top)]
+            colors = [bottom_color + (255,)] * 2 + [top_color + (255,)] * 2
+            shapes.append(create_rectangle_filled_with_colors(corners, colors))
+        return shapes
+
+    @staticmethod
+    def _build_sunlight():
+        # slanted beams of sunlight hanging down from the surface as one layer that
+        # draw_water slides along
+        # From a screen left of the world to its right edge the layer
+        # slides slower than the camera
+        shapes = ShapeElementList()
+        lit, clear = SUNLIGHT_COLOR, SUNLIGHT_COLOR[:3] + (0,)
+        top, bottom, lean = SURFACE_Y, SURFACE_Y - SUNLIGHT_LENGTH, SUNLIGHT_LEAN
+        for x in range(-SCREEN_WIDTH, WORLD_WIDTH, SUNLIGHT_SPACING):
+            half = random.uniform(*SUNLIGHT_WIDTH) / 2
+            # a strip of triangles between the top and bottom edges left to right
+            # Only the middle of the top is lit, so the beam fades out to its sides and bottom
+            strip = [(x - half, top), (x - half + lean, bottom), (x, top), (x + lean, bottom),
+                     (x + half, top), (x + half + lean, bottom)]
+            colors = [clear, clear, lit, clear, clear, clear]
+            shapes.append(create_triangles_strip_filled_with_colors(strip, colors))
         return shapes
 
     @staticmethod
@@ -492,7 +523,7 @@ class Level:
 
     # moving parts
 
-    def update(self, delta_time, shark, bubbles, view):
+    def update(self, delta_time, shark, bubbles):
         """
         Roll the waves, drift the clouds, blow bubbles out of the vents
         and push the shark if it's inside one
@@ -506,7 +537,17 @@ class Level:
         self.time += delta_time
         self._roll_waves()
         self._drift_clouds(delta_time)
-        self._run_vents(delta_time, shark, bubbles, view)
+        self._run_vents(delta_time, shark, bubbles)
+
+    def fill_vents(self, bubbles):
+        """Fill each vent's column of bubbles at the start, so it doesn't have to rise first"""
+        for vent in self.vents:
+            # about as many as are out at once later (a few more, since most rise faster than the
+            # slowest): the vent's bubbles per second times the seconds the slowest take to rise
+            count = int(vent.bubble_rate * (vent.bubble_top - vent.mouth_y) / BUBBLE_MIN_RISE)
+            for _ in range(count):
+                bubbles.emit(vent.mouth_x, random.uniform(vent.mouth_y, vent.bubble_top), 1,
+                             vent.area.width / 3, vent.bubble_top)
 
     def mine_touching(self, sprite):
         """
@@ -534,20 +575,16 @@ class Level:
             if cloud.left > WORLD_WIDTH:
                 cloud.right = 0
 
-    def _run_vents(self, delta_time, shark, bubbles, view):
-        # BubbleField deletes bubbles more than BUBBLE_OFF_KILL pixels off screen, so only
-        # release them from vents whose mouth is inside the screen grown by that much
-        left, right, bottom, top = view
-        near_screen = arcade.LRBT(left - BUBBLE_OFF_KILL, right + BUBBLE_OFF_KILL,
-                                  bottom - BUBBLE_OFF_KILL, top + BUBBLE_OFF_KILL)
-
+    def _run_vents(self, delta_time, shark, bubbles):
         for vent in self.vents:
             # add this frame's share of bubbles, then release the whole ones
+            # Every vent always blows them, even off screen, so its column of bubbles is always
+            # all there up to the top of the vent
             vent.bubble_timer += vent.bubble_rate * delta_time
             count = int(vent.bubble_timer)
             vent.bubble_timer -= count
-            if count and near_screen.point_in_rect((vent.mouth_x, vent.mouth_y)):
-                bubbles.emit(vent.mouth_x, vent.mouth_y + 12, count, vent.area.width / 3)
+            bubbles.emit(vent.mouth_x, vent.mouth_y + 12, count, vent.area.width / 3,
+                         vent.bubble_top)
 
             # the hot water pushes the shark up and burns it a little
             if vent.area.point_in_rect(shark.position):
@@ -558,9 +595,18 @@ class Level:
 
     # drawing
 
+    def draw_water(self, camera_x):
+        """water and the sunlight in it: behind everything, camera_x is screen's middle"""
+        self.water.draw()
+        # Layers that move slower look further away, like the parallax example
+        # https://api.arcade.academy/en/stable/example_code/background_parallax.html
+        # Sliding the sunlight along with part of the camera's move makes it cross the screen at
+        # SUNLIGHT_PARALLAX times the speed of the water
+        self.sunlight.position = (camera_x * (1 - SUNLIGHT_PARALLAX), 0)
+        self.sunlight.draw()
+
     def draw_sky(self):
-        """The sky and its clouds, and the dark water at the bottom: behind everything"""
-        self.deep_water.draw()
+        """The sky and its clouds, above the water"""
         self.sky.draw()
         self.clouds.draw()
 

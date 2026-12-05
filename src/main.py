@@ -22,12 +22,13 @@ import random
 import arcade   # window, sprites, camera, input, text
 from arcade.particles import EmitBurst, Emitter, FadeParticle
 
-from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING,
+from constants import (CAMERA_SMOOTHING,
                        ENEMY_SHARK_MIN_SPAWN_DISTANCE, ENEMY_SHARK_OFFSCREEN_MARGIN,
                        ENEMY_SHARK_RELOCATE_TIME, ENEMY_SHARK_RESPAWN_TIME,
                        ENEMY_SHARK_KILL_SCORE, EAT_COLOR, FOAM_COLOR, GRAVITY,
                        MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT,
-                       SCREEN_TITLE, SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED,
+                       SCREEN_TITLE, SCREEN_WIDTH, SHARK_BUBBLES_BOOST, SHARK_BUBBLES_SWIM,
+                       SHARK_LENGTH, SPLASH_FULL_SPEED,
                        SPLASH_MIN_SPEED)
 
 from shark import Shark
@@ -146,6 +147,7 @@ class GameView(arcade.View):
         # bubble inits
         self.bubbles = BubbleField()
         self.bubbles.fill(self.view_bounds())
+        self.level.fill_vents(self.bubbles)   # each vent's column of bubbles, there from the start
         self.splashes = []   # bursts of spray where the shark broke the surface (see splash)
         self.eating_effects = []
 
@@ -331,7 +333,7 @@ class GameView(arcade.View):
         self.shark.steer(*self.read_steering())   # hand player's input to shark class
         self.shark.update(delta_time)             # let the shark turn and move
         # vents push the shark, then undo any part of the move or turn that went into rock
-        self.level.update(delta_time, self.shark, self.bubbles, self.view_bounds())
+        self.level.update(delta_time, self.shark, self.bubbles)
         hit_rock = self.level.keep_out_of_rock(self.shark)
         # if rock has the shark stuck, it backs out and turns around
         self.shark.check_if_stuck(delta_time, hit_rock)
@@ -358,6 +360,12 @@ class GameView(arcade.View):
         self.shark.record_trail()                 # the trail enemy sharks follow around corners
 
         self.follow_shark(delta_time)             # move the camera after it
+        # a few bubbles off the shark's tail while it swims, a few more while it boosts
+        if not self.shark.airborne:
+            tail_x = self.shark.center_x - math.cos(self.shark.heading) * SHARK_LENGTH / 2
+            tail_y = self.shark.center_y - math.sin(self.shark.heading) * SHARK_LENGTH / 2
+            rate = SHARK_BUBBLES_BOOST if self.shark.boosting else SHARK_BUBBLES_SWIM
+            self.bubbles.trail(tail_x, tail_y, rate, delta_time)
         self.bubbles.update(delta_time, self.view_bounds())
 
         eaten = self.shark.eat(self.fish_list)
@@ -438,13 +446,10 @@ class GameView(arcade.View):
         """Called by arcade every frame to draw the screen"""
         self.clear()               # wipe the last frame (black)
 
-        # water: fill the game area, anything not covered by sky or sand shows it
-        self.gui_camera.use()
-        arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT, BACKGROUND_COLOR)
-
         # world seen through the camera that follows the shark
         # things drawn later appear on top so go from back to front
         self.camera.use()
+        self.level.draw_water(self.camera.position[0])   # water and sunlight, furthest back
         self.level.draw_sky()      # sky and clouds above the surface
         self.bubbles.draw()        # bubbles (behind the rock, so ones inside rock are hidden)
         self.level.draw_waves()    # waves along the water line, in front of the sky's bottom edge
