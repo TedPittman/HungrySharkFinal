@@ -25,7 +25,7 @@ from arcade.particles import EmitBurst, Emitter, FadeParticle
 from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING,
                        ENEMY_SHARK_MIN_SPAWN_DISTANCE, ENEMY_SHARK_OFFSCREEN_MARGIN,
                        ENEMY_SHARK_RELOCATE_TIME, ENEMY_SHARK_RESPAWN_TIME,
-                       ENEMY_SHARK_KILL_SCORE, FOAM_COLOR, GRAVITY,
+                       ENEMY_SHARK_KILL_SCORE, EAT_COLOR, FOAM_COLOR, GRAVITY,
                        MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT,
                        SCREEN_TITLE, SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED,
                        SPLASH_MIN_SPEED)
@@ -54,11 +54,27 @@ STEER_KEYS = LEFT_KEYS | RIGHT_KEYS | UP_KEYS | DOWN_KEYS
 
 # a soft white dot, arcade's built-in picture for the drops of a splash (see GameView.splash)
 SPRAY = arcade.make_soft_circle_texture(24, FOAM_COLOR)
+EAT_ANIM = arcade.make_soft_circle_texture(20, EAT_COLOR)  # small white dot for the shark eating effect
 
 
 def fall(drop):
     """Gravity on a drop of spray: arcade calls this every update, about every 1/60 of a second"""
     drop.change_y -= GRAVITY / 60 / 60
+
+
+def eating_burst(x, y):
+    """Create a quick, small burst of grey when the shark eats prey."""
+    def spark(_emitter):
+        angle = random.uniform(0, 2 * math.pi)  # angle anywhere randomly in 360 degrees, but it takes radians so 2pi
+        speed = random.uniform(60, 140) / 60
+        return FadeParticle(
+            EAT_ANIM,
+            (math.cos(angle) * speed, math.sin(angle) * speed),
+            random.uniform(0.15, 0.3),
+            scale=random.uniform(0.5, 1),
+        )
+
+    return Emitter((x, y), EmitBurst(3), spark)
 
 
 def distance_to_route(point, route):
@@ -72,6 +88,7 @@ def distance_to_route(point, route):
         along = max(0.0, min(1.0, along))
         best = min(best, math.dist(point, (x1 + dx * along, y1 + dy * along)))
     return best
+
 
 class GameView(arcade.View):
     """
@@ -130,6 +147,7 @@ class GameView(arcade.View):
         self.bubbles = BubbleField()
         self.bubbles.fill(self.view_bounds())
         self.splashes = []   # bursts of spray where the shark broke the surface (see splash)
+        self.eating_effects = []
 
         self.debugging = self.window.debugging
 
@@ -342,12 +360,18 @@ class GameView(arcade.View):
         self.follow_shark(delta_time)             # move the camera after it
         self.bubbles.update(delta_time, self.view_bounds())
 
-        self.shark.eat(self.fish_list)      # constantly checks for collision between shark and
-        # fish_list
+        eaten = self.shark.eat(self.fish_list)
         # seagulls fly above the water, so they can only be caught with the shark up near the
         # surface
         if self.shark.center_y > SURFACE_Y - SHARK_LENGTH:
-            self.shark.eat_seagulls(self.seagulls.birds)
+            eaten.extend(self.shark.eat_seagulls(self.seagulls.birds))
+
+        for prey in eaten:
+            self.eating_effects.append(eating_burst(prey.center_x, prey.center_y))
+        for effect in self.eating_effects:
+            effect.update(delta_time)
+        self.eating_effects = [effect for effect in self.eating_effects
+                               if not effect.can_reap()]
 
         if self.debugging: # Displays lines of fish while in "debugging mode"
             for fish in self.fish_list:
@@ -433,6 +457,8 @@ class GameView(arcade.View):
         for splash in self.splashes:
             splash.draw()          # spray where the shark broke the surface
         self.shark_list.draw()     # the shark in front of everything
+        for effect in self.eating_effects:
+            effect.draw()
         self.enemy_list.draw()     # draw enemies
         self.fish_list.draw()      # test fish
 

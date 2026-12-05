@@ -5,9 +5,26 @@ StaticObject is the base class. It defines an object with a fixed position and c
 as well as functions to be overridden that do something on collision
 """
 
+import math
+import random
+
 import arcade
+from arcade.particles import EmitBurst, Emitter, FadeParticle
 
 from constants import IMAGES, MINE_DAMAGE, MINE_IMAGE, MINE_WIDTH
+
+EXPLOSION_PARTICLE = arcade.make_soft_circle_texture(24, arcade.color.ORANGE_RED)  # big orangeish circle
+
+
+def mine_explosion(x, y):
+    """Create a short burst of sparks at the mine's position."""
+    def explosion_effect(_emitter):
+        angle = random.uniform(0, 2 * math.pi)  # angle anywhere randomly in 360 degrees, but it takes radians so 2pi
+        speed = random.uniform(200, 400) / 60
+        return FadeParticle(EXPLOSION_PARTICLE, (math.cos(angle) * speed, math.sin(angle) * speed),
+                            random.uniform(0.25, .5), scale=random.uniform(0.5, 1.5))
+
+    return Emitter((x, y), EmitBurst(30), explosion_effect)
 
 
 class StaticObject(arcade.Sprite):
@@ -48,10 +65,12 @@ def check_contacts(shark, static_objects, delta_time):
 class Mine(StaticObject):
     """Hurts the shark once on touch, then disappears"""
 
-    def __init__(self, x, y, width=MINE_WIDTH, damage=MINE_DAMAGE):
+    def __init__(self, x, y, *, explosions, width=MINE_WIDTH, damage=MINE_DAMAGE):
         super().__init__(MINE_IMAGE, x, y, width)
         self.damage = damage
+        self.explosions = explosions
 
     def on_enter(self, shark):
         shark.update_health(-self.damage)
+        self.explosions.append(mine_explosion(self.center_x, self.center_y))
         self.remove_from_sprite_lists()

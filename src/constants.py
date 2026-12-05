@@ -23,8 +23,8 @@ MATERIAL_COLORS = {
     "sand": ((196, 186, 146), (233, 223, 179), (247, 237, 190)),   # same as the sand tiles
     "wood": ((60, 40, 24), (138, 96, 58), (96, 66, 40)),
 }
-VENT_GLOW_COLOR = (255, 120, 40, 170) # orange glow of volcanic vents (R, G, B, alpha: 0 =
-                                      # invisible, 255 = solid)
+VENT_GLOW_COLOR = (255, 120, 40, 170)  # orange glow of volcanic vents (R, G, B, alpha: 0 =
+                                       # invisible, 255 = solid)
 
 # window
 
@@ -202,7 +202,7 @@ SEAGULL_RESPAWN_TIME = 6.0    # seconds before an eaten seagull flies back in wh
 FISH_LENGTH = 50
 FISH_IDLE_SPEED = 75
 FISH_FLEE_SPEED = 200
-FISH_TURN_RATE= 8.0
+FISH_TURN_RATE = 8.0
 FISH_ACCELERATION = 200
 FISH_DECELERATION = 100
 
@@ -306,3 +306,6 @@ LEADERBOARD_SIZE = 10                # how many of the best scores are listed
 # put your copy in the hungry_shark folder. Without it, scores are saved in LEADERBOARD_FILE
 CREDENTIALS_FILE = Path(__file__).resolve().parent.parent / "credentials.json"
 LEADERBOARD_FILE = Path(__file__).resolve().parent.parent / "leaderboard.json"
+
+# particle colors
+EAT_COLOR = (200, 200, 200)

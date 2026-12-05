@@ -190,17 +190,21 @@ class Shark(arcade.Sprite):
 
     def eat(self, fish_list):
         """Eat any fish at the shark's mouth: score and health for each"""
-        for _ in self.bite(fish_list):
+        eaten = self.bite(fish_list)
+        for _ in eaten:
             self.fish_eaten += 1
 
-            self.add_score(FISH_SCORE)              # add score
-            self.update_health(FISH_HEALTH_BONUS)   # feed the shark
+            self.add_score(FISH_SCORE)        # add score
+            self.update_health(FISH_SCORE)    # feed the shark
+        return eaten
 
     def eat_seagulls(self, seagull_list):
         """Eat any seagulls at the shark's mouth (they're in the sky, so it has to jump)"""
-        for _ in self.bite(seagull_list):
+        eaten = self.bite(seagull_list)
+        for _ in eaten:
             self.add_score(SEAGULL_SCORE)
-            self.update_health(SEAGULL_HEALTH_BONUS)
+            self.update_health(SEAGULL_SCORE)
+        return eaten
 
     def update_health(self, change):
         """Increases or decreases health of the shark by a given value"""

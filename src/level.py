@@ -214,6 +214,7 @@ class Level:
 
         # mines
         self.static_objects = arcade.SpriteList()
+        self.explosions = []
         for obj in objects.get("mines", []):
             self.static_objects.append(self._make_mine(obj))
 
@@ -254,15 +255,14 @@ class Level:
 
     # building the drawings
 
-    @staticmethod
-    def _make_mine(tiled_object):
+    def _make_mine(self, tiled_object):
         shape = tiled_object.shape
         if isinstance(shape[0], (tuple, list)):
             xs, ys = zip(*shape)
             x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
         else:
             x, y = shape
-        return Mine(x, y, MINE_WIDTH, MINE_DAMAGE)
+        return Mine(x, y, explosions=self.explosions, width=MINE_WIDTH, damage=MINE_DAMAGE)
 
     def _build_rock_shapes(self):
         # fill every rock outline and give it an edge
@@ -499,6 +499,10 @@ class Level:
         """
         # mine collisions
         check_contacts(shark, self.static_objects, delta_time)
+        for explosion in self.explosions:
+            explosion.update(delta_time)
+        self.explosions[:] = [explosion for explosion in self.explosions
+                              if not explosion.can_reap()]
         self.time += delta_time
         self._roll_waves()
         self._drift_clouds(delta_time)
@@ -578,8 +582,10 @@ class Level:
         self.props.draw()
 
     def draw_static_objects(self):
-        """The mines"""
+        """The mines and any active mine explosions"""
         self.static_objects.draw()
+        for explosion in self.explosions:
+            explosion.draw()
 
     def draw_vents(self):
         """An orange oval at each vent mouth, as wide as the vent and half as tall"""
