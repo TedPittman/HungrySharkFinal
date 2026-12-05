@@ -110,7 +110,7 @@ class MenuView(Screen):
 
     def on_show_view(self):
         super().on_show_view()
-        self.theme_player = arcade.play_sound(MENU_THEME, volume=0.5, loop=True)
+        self.theme_player = arcade.play_sound(MENU_THEME, volume=0.75, loop=True)
 
     def on_hide_view(self):
         super().on_hide_view()
