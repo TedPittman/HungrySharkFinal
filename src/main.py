@@ -32,7 +32,8 @@ from constants import (CAMERA_SMOOTHING,
                        SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED, WATER_SPLASH_SOUND_FILE)
 
 from shark import Shark
-from fish_spawning import RESPAWN_BELOW, spawn_fish, spawn_school
+from anglerfish import Anglerfish
+from fish_spawning import replace_eaten_fish, spawn_fish
 from seagulls import Flock
 from enemies import EnemyShark
 from hud import Hud
@@ -361,8 +362,8 @@ class GameView(arcade.View):
             fish.check_if_stuck(delta_time, hit_rock)
 
         # once enough fish are eaten, a new school swims in to replace them
-        if len(self.fish_list) < RESPAWN_BELOW:
-            self.fish_list.extend(spawn_school(self.level, self.shark))
+        # (and a new anglerfish down in the trench for each one eaten)
+        replace_eaten_fish(self.fish_list, self.level, self.shark)
 
         self.seagulls.update(delta_time, self.view_bounds())
 
@@ -479,7 +480,10 @@ class GameView(arcade.View):
         for effect in self.eating_effects:
             effect.draw()
         self.enemy_list.draw()     # draw enemies
-        self.fish_list.draw()      # test fish
+        self.fish_list.draw()      # fish and anglerfish
+        for fish in self.fish_list:
+            if isinstance(fish, Anglerfish):
+                fish.draw_lure()   # glowing lure, so anglerfish show up in the dark deep water
 
         if self.debugging:
             self.show_hit_boxes_and_path_lines()

@@ -4,6 +4,41 @@
  "infinite":false,
  "layers":[
         {
+         "color":"#ffe68c",
+         "draworder":"topdown",
+         "id":16,
+         "name":"anglerfish",
+         "objects":[
+                {
+                 "height":200,
+                 "id":348,
+                 "name":"anglerfish1",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":300,
+                 "x":6600,
+                 "y":3876
+                },
+                {
+                 "height":200,
+                 "id":349,
+                 "name":"anglerfish2",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":300,
+                 "x":7120,
+                 "y":3996
+                }
+            ],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
          "color":"#55ff7f",
          "draworder":"topdown",
          "id":15,
@@ -7796,8 +7831,8 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":16,
- "nextobjectid":348,
+ "nextlayerid":17,
+ "nextobjectid":350,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

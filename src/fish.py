@@ -8,7 +8,7 @@ from constants import (BACK_OUT_TIME, STUCK_FRACTION, STUCK_TIME, IMAGES, FISH_1
                        FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED, FISH_FLEE_SPEED,
                        FISH_ACCELERATION, FISH_DECELERATION,
                        FISH_TURN_RATE, FLOOR_Y, FISH_PATH, FISH_ESCAPE_RADIUS, FISH_FLEE_DISTANCE,
-                       FISH_FLEE_SPREAD, FISH_TAIL_BEATS_FLEE, FISH_TAIL_BEATS_IDLE,
+                       FISH_FLEE_SPREAD, FISH_SCORE, FISH_TAIL_BEATS_FLEE, FISH_TAIL_BEATS_IDLE,
                        FISH_TAIL_START, FISH_TAIL_TURN)
 from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
 # fish steer and get unstuck from rock the same way as the shark
@@ -19,18 +19,40 @@ from tail_animation import beat_tail, make_swim_frames, swim_frame
 
 class Fish(arcade.Sprite):
     """A fish swimming between random points around where it started"""
+
+    # Settings for this kind of fish. A subclass (like Anglerfish in anglerfish.py) changes
+    # these to be a different kind of fish that swims and gets eaten the same way
+    IMAGE = FISH_1_IMAGE                    # picture in the images folder
+    IMAGE_FACES_LEFT = FISH_1_IMAGE_FACES_LEFT
+    LENGTH = FISH_LENGTH                    # nose to tail in pixels
+    IDLE_SPEED = FISH_IDLE_SPEED            # pixels per second while wandering
+    FLEE_SPEED = FISH_FLEE_SPEED            # pixels per second while running from the shark
+    TURN_RATE = FISH_TURN_RATE              # radians per second
+    ACCELERATION = FISH_ACCELERATION
+    DECELERATION = FISH_DECELERATION
+    PATH = FISH_PATH                        # points it wanders between, around where it spawned
+    ESCAPE_RADIUS = FISH_ESCAPE_RADIUS      # flees when the shark gets this close
+    FLEE_DISTANCE = FISH_FLEE_DISTANCE
+    FLEE_SPREAD = FISH_FLEE_SPREAD
+    TAIL_BEATS_IDLE = FISH_TAIL_BEATS_IDLE
+    TAIL_BEATS_FLEE = FISH_TAIL_BEATS_FLEE
+    TAIL_START = FISH_TAIL_START
+    TAIL_TURN = FISH_TAIL_TURN
+    SCORE = FISH_SCORE                      # points for eating one
+    HEALTH = FISH_SCORE                     # health for eating one (Shark.eat)
+
     def __init__(self, x, y):
 
         picture = arcade.texture.default_texture_cache.load_or_get_texture(
-                    IMAGES / FISH_1_IMAGE)
+                    IMAGES / self.IMAGE)
 
         # the swimming animation: the picture with its tail bent a little more each frame
         # facing right and facing left, made once and shared by every fish (tail_animation.py)
-        self.swim_frames = make_swim_frames(picture, FISH_1_IMAGE_FACES_LEFT,
-                                            FISH_TAIL_START, FISH_TAIL_TURN)
+        self.swim_frames = make_swim_frames(picture, self.IMAGE_FACES_LEFT,
+                                            self.TAIL_START, self.TAIL_TURN)
         super().__init__(self.swim_frames[0][0], center_x=x, center_y=y)
 
-        self.scale = FISH_LENGTH / picture.width
+        self.scale = self.LENGTH / picture.width
         # how far through a tail beat it is (0 to 1):
         # each fish starts somewhere different so they don't all flap in unison
         self.tail_beat = random.random()
@@ -39,12 +61,12 @@ class Fish(arcade.Sprite):
         self.speed = 0.0            # current speed in pixels per second
         self.facing_left = False    # picture direction
 
-        self.origin_x = x           # FISH_PATH offsets are measured from the spawn point
+        self.origin_x = x           # PATH offsets are measured from the spawn point
         self.origin_y = y
         self.cur_path = -1          # no previous point yet
         self.target_angle = None
         self.fleeing = False        # True while swimming to a flee point picked by escape()
-        self.pick_path(FISH_PATH, self.cur_path)
+        self.pick_path(self.PATH, self.cur_path)
 
         # getting unstuck from rock, backing out the same way as the shark (see check_if_stuck)
         self.stuck_time = 0.0       # seconds since the latest stuck check
@@ -60,7 +82,7 @@ class Fish(arcade.Sprite):
         self.previous = (x, y, self.heading, self.facing_left)
 
     def pick_path(self, path_points, cur_path):
-        """Pick a random point in path_points (like FISH_PATH) for fish to go to"""
+        """Pick a random point in path_points (like PATH) for fish to go to"""
 
         # pick point different from last point
         choices = [i for i in range(len(path_points)) if i != cur_path]
@@ -96,8 +118,8 @@ class Fish(arcade.Sprite):
         self._keep_in_bounds()
 
         # beat the tail (faster while fleeing) and point the picture the way the fish is heading
-        self.tail_beat = beat_tail(self.tail_beat, self.speed, FISH_FLEE_SPEED,
-                                   (FISH_TAIL_BEATS_IDLE, FISH_TAIL_BEATS_FLEE), delta_time)
+        self.tail_beat = beat_tail(self.tail_beat, self.speed, self.FLEE_SPEED,
+                                   (self.TAIL_BEATS_IDLE, self.TAIL_BEATS_FLEE), delta_time)
         self.face_heading()
 
         # if fish is in bounds of fish path pick a new path
@@ -107,9 +129,9 @@ class Fish(arcade.Sprite):
             if self.fleeing:
                 # escaped: settle here so the normal path doesn't lead back toward the shark
                 self.fleeing = False
-                self.speed = FISH_IDLE_SPEED
+                self.speed = self.IDLE_SPEED
                 self.origin_x, self.origin_y = self.center_x, self.center_y
-            self.pick_path(FISH_PATH, self.cur_path)
+            self.pick_path(self.PATH, self.cur_path)
 
     def _swim(self, delta_time, shark):
         """Flee if the shark is close, turn toward the point it's swimming to and speed up
@@ -124,25 +146,25 @@ class Fish(arcade.Sprite):
 
         # same code as shark.py without boosting mechanic
         if self.target_angle is not None:
-            max_turn = FISH_TURN_RATE * delta_time
+            max_turn = self.TURN_RATE * delta_time
             needed = angle_difference(self.heading, self.target_angle)
             self.heading += max(-max_turn, min(max_turn, needed))
 
             self.heading = angle_difference(0.0, self.heading)
-            target_speed = FISH_IDLE_SPEED
+            target_speed = self.IDLE_SPEED
         else:
             target_speed = 0 # if for some reason there is no desired path the fish wont move
 
         if self.speed < target_speed:
             # Speed up but stop exactly at the target instead of overshooting
-            self.speed = min(target_speed, self.speed + FISH_ACCELERATION * delta_time)
+            self.speed = min(target_speed, self.speed + self.ACCELERATION * delta_time)
         else:
             # Slow down but stop exactly at the target instead of undershooting
-            self.speed = max(target_speed, self.speed - FISH_DECELERATION * delta_time)
+            self.speed = max(target_speed, self.speed - self.DECELERATION * delta_time)
 
     def check_distance(self, shark):
-        """True if the shark is within FISH_ESCAPE_RADIUS pixels of the fish (center to center)"""
-        return math.dist(self.position, shark.position) < FISH_ESCAPE_RADIUS
+        """True if the shark is within ESCAPE_RADIUS pixels of the fish (center to center)"""
+        return math.dist(self.position, shark.position) < self.ESCAPE_RADIUS
 
     def _escape(self, shark):
         """Fish will swim away from shark if he gets too close"""
@@ -152,7 +174,7 @@ class Fish(arcade.Sprite):
 
         # direction from the shark to the fish
         direction_away = math.atan2(self.center_y - shark.center_y, self.center_x - shark.center_x)
-        self.speed = FISH_FLEE_SPEED
+        self.speed = self.FLEE_SPEED
 
         # if the shark is pointed at the fish (within 90 degrees either way) flee the way the
         # shark is heading so the fish runs out ahead of it instead of turning back past it,
@@ -163,23 +185,23 @@ class Fish(arcade.Sprite):
             flee_angle = direction_away
 
         # random spread so every fish doesn't flee in exactly the same line
-        flee_angle += random.uniform(-FISH_FLEE_SPREAD, FISH_FLEE_SPREAD)
+        flee_angle += random.uniform(-self.FLEE_SPREAD, self.FLEE_SPREAD)
 
-        # new target FISH_FLEE_DISTANCE pixels away in that direction
-        self.path_x = self.center_x + math.cos(flee_angle) * FISH_FLEE_DISTANCE
-        self.path_y = self.center_y + math.sin(flee_angle) * FISH_FLEE_DISTANCE
+        # new target FLEE_DISTANCE pixels away in that direction
+        self.path_x = self.center_x + math.cos(flee_angle) * self.FLEE_DISTANCE
+        self.path_y = self.center_y + math.sin(flee_angle) * self.FLEE_DISTANCE
         self.fleeing = True
 
     def _keep_in_bounds(self):
         """Push the fish back inside the world if it swam past an edge"""
-        half = FISH_LENGTH / 2  # distance from the shark's center to its nose or tail
+        half = self.LENGTH / 2  # distance from the shark's center to its nose or tail
 
         # Left and right edges: keep the whole body on the map
         self.center_x = max(half, min(WORLD_WIDTH - half, self.center_x))
 
         # how far the body reaches above and below its center
         # pointing straight up or down the nose or tail sticks out a full half length
-        reach = max(abs(math.sin(self.heading)) * half, FISH_LENGTH * 0.2)
+        reach = max(abs(math.sin(self.heading)) * half, self.LENGTH * 0.2)
 
         # Water surface: the shark can't leave the water so push it back
         # down if any part of it pokes up into the sky
@@ -202,7 +224,7 @@ class Fish(arcade.Sprite):
         if self.fleeing:
             self.fleeing = False   # stop fleeing here, the rock is in the way
             self.origin_x, self.origin_y = self.center_x, self.center_y
-        self.pick_path(FISH_PATH, self.cur_path)
+        self.pick_path(self.PATH, self.cur_path)
 
     def check_if_stuck(self, delta_time, hit_rock):
         """
@@ -217,8 +239,8 @@ class Fish(arcade.Sprite):
             if self.escape_time is None:
                 # swim on the way it now faces and settle there, like after fleeing,
                 # instead of heading straight back into the corner
-                self.path_x = self.center_x + math.cos(self.heading) * FISH_FLEE_DISTANCE
-                self.path_y = self.center_y + math.sin(self.heading) * FISH_FLEE_DISTANCE
+                self.path_x = self.center_x + math.cos(self.heading) * self.FLEE_DISTANCE
+                self.path_y = self.center_y + math.sin(self.heading) * self.FLEE_DISTANCE
                 self.fleeing = True
             return
 

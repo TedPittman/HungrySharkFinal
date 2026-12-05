@@ -19,6 +19,7 @@ Game reads these layers by name:
                 bubbles_per_second  how thick the bubble column is
     spawns  spawn points, one named "shark_start"
     fish_schools  rectangles where schools of fish appear (see fish_spawning.py)
+    anglerfish    rectangles in the deep trench where anglerfish appear
     sky     one rectangle named "sky": its bottom edge is the water's surface (where the
             waves roll) and its top is the top of the world (see size_from_map below)
     clouds  cloud pictures from the "sky" tileset. They drift right and come back around.
@@ -235,6 +236,8 @@ class Level:
 
         # rectangles a school of fish can spawn inside
         self.school_boxes = [bounding_box(obj.shape) for obj in objects.get("fish_schools", [])]
+        # rectangles an anglerfish can spawn inside
+        self.anglerfish_boxes = [bounding_box(obj.shape) for obj in objects.get("anglerfish", [])]
 
         # clouds and seagulls are pictures placed in the map, which also come in as sprites
         # (the seagull sprites are where each seagull starts, see seagulls.py)

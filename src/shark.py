@@ -10,7 +10,7 @@ from arcade import hitbox
 from hud import Timer
 from tail_animation import beat_tail, make_swim_frames, swim_frame
 from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SPEED,
-                       BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FISH_HEALTH_BONUS, FLOOR_Y, 
+                       BOOST_TURN_FACTOR, COOLDOWN, FISH_HEALTH_BONUS, FLOOR_Y, 
                        GRAVITY, HUNGER_GROWTH, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH,
                        PIXELS_PER_METER, SEAGULL_SCORE, SEAGULL_HEALTH_BONUS,
                        SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
@@ -191,11 +191,12 @@ class Shark(arcade.Sprite):
     def eat(self, fish_list):
         """Eat any fish at the shark's mouth: score and health for each"""
         eaten = self.bite(fish_list)
-        for _ in eaten:
+        for fish in eaten:
             self.fish_eaten += 1
 
-            self.add_score(FISH_SCORE)        # add score
-            self.update_health(FISH_SCORE)    # feed the shark
+            # each kind of fish says what it's worth (Fish.SCORE and Fish.HEALTH)
+            self.add_score(fish.SCORE)        # add score
+            self.update_health(fish.HEALTH)   # feed the shark
         return eaten
 
     def eat_seagulls(self, seagull_list):

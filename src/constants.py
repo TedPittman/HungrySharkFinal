@@ -222,6 +222,21 @@ FISH_ESCAPE_RADIUS = 300               # Radius for when fish will try to escape
 FISH_FLEE_DISTANCE = 300               # how far away the fish's flee point is
 FISH_FLEE_SPREAD = math.radians(25)    # spread of angle the fish will flee
 
+# anglerfish: slow, rare prey down in the caves (anglerfish.py)
+ANGLERFISH_IMAGE = "Angler_Fish.webp"
+ANGLERFISH_IMAGE_FACES_LEFT = True
+ANGLERFISH_LENGTH = 110
+ANGLERFISH_IDLE_SPEED = 35
+ANGLERFISH_FLEE_SPEED = 140      # slower than the shark, so it's easy to catch once found
+ANGLERFISH_PATH = [(-80, 0), (80, 0)]
+ANGLERFISH_ESCAPE_RADIUS = 200
+ANGLERFISH_SCORE = 400           # worth four normal fish
+ANGLERFISH_HEALTH = 200
+ANGLERFISH_COUNT = 3             # how many swim in the trench at once
+ANGLERFISH_LURE = (72, 57)       # the lure's glowing tip in the picture, in pixels from top left
+ANGLERFISH_LURE_COLOR = (255, 230, 140)
+ANGLERFISH_GLOW_RADIUS = 26      # pixels
+
 # mines (placed on the "mines" layer in Tiled)
 MINE_IMAGE = "mine.png"   # picture in the images folder
 MINE_WIDTH = 60           # how wide a mine appears on screen in pixels

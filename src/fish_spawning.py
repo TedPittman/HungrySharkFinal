@@ -2,8 +2,8 @@
 Spawns schools of fish inside the rectangles on the map's "fish_schools" layer,
 and anglerfish inside the rectangles on the "anglerfish" layer (down in the deep trench)
 
-The game starts with one school in every box. Whenever the shark has eaten enough
-that fewer than RESPAWN_BELOW fish are left, a new school appears in a random box.
+The game starts with one school in every box. Whenever the shark has eaten 
+fewer than RESPAWN_BELOW fish are left, a new school appears in a random box.
 There are always ANGLERFISH_COUNT anglerfish: an eaten one is replaced once there's a box
 away from the shark to put the new one in
 """
