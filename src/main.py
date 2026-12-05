@@ -22,12 +22,16 @@ import random
 import arcade   # window, sprites, camera, input, text
 from arcade.particles import EmitBurst, Emitter, FadeParticle
 
-from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, EAT_COLOR, FOAM_COLOR, GRAVITY, MAXIMIZED,
-                       MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT, SCREEN_TITLE,
-                       SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED)
+from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING,
+                       ENEMY_SHARK_MIN_SPAWN_DISTANCE, ENEMY_SHARK_OFFSCREEN_MARGIN,
+                       ENEMY_SHARK_RELOCATE_TIME, ENEMY_SHARK_RESPAWN_TIME,
+                       ENEMY_SHARK_KILL_SCORE, EAT_COLOR, FOAM_COLOR, GRAVITY,
+                       MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT,
+                       SCREEN_TITLE, SCREEN_WIDTH, SHARK_LENGTH, SPLASH_FULL_SPEED,
+                       SPLASH_MIN_SPEED)
 
 from shark import Shark
-from fish_spawning import FISH_COUNT, new_fish, spawn_fish
+from fish_spawning import RESPAWN_BELOW, spawn_fish, spawn_school
 from seagulls import Flock
 from enemies import EnemyShark
 from hud import Hud
@@ -73,6 +77,19 @@ def eating_burst(x, y):
     return Emitter((x, y), EmitBurst(3), spark)
 
 
+def distance_to_route(point, route):
+    """Shortest distance from point (x, y) to the loop of corners route"""
+    px, py = point
+    best = math.inf
+    for (x1, y1), (x2, y2) in zip(route, route[1:] + route[:1]):
+        dx, dy = x2 - x1, y2 - y1
+        # how far along this edge the closest point is, from 0 (start) to 1 (end)
+        along = ((px - x1) * dx + (py - y1) * dy) / ((dx * dx + dy * dy) or 1.0)
+        along = max(0.0, min(1.0, along))
+        best = min(best, math.dist(point, (x1 + dx * along, y1 + dy * along)))
+    return best
+
+
 class GameView(arcade.View):
     """
     One game from the shark's first swim until it runs out of health
@@ -98,17 +115,11 @@ class GameView(arcade.View):
 
         self.hud = Hud(self.shark)          # Create instance game HUD class
 
-        # fish at random points inside the map's fish_spawn area
-        self.fish_list = spawn_fish(self.level, self.shark)
+        # a school of fish in each of the map's fish_schools boxes
+        self.fish_list = spawn_fish(self.level)
 
         # seagulls flying over the water, for the shark to catch by jumping
         self.seagulls = Flock(self.level)
-
-        self.enemy_list = arcade.SpriteList()
-        # one enemy shark, spawned at a randomly chosen point from the map
-        if self.level.enemy_spawns:
-            x, y = random.choice(self.level.enemy_spawns)
-            self.enemy_list.append(EnemyShark(x, y))
 
         # world is bigger than the view window so a camera follows the
         # shark and decides which part of the world is on screen
@@ -116,6 +127,14 @@ class GameView(arcade.View):
         self.camera = self.window.make_camera(self.shark.position)   # start centered on the shark
         # second camera for the HUD never moves
         self.gui_camera = self.window.make_camera()
+
+        # enemy sharks: decided on only having 1. 
+        # (still a SpriteList so it draws like every other sprite; it holds 0 or 1 sharks)
+        self.enemy_list = arcade.SpriteList()
+        self.spawn_enemy()
+        # seconds until a new enemy shark appears after a mine got the last one
+        self.enemy_respawn_time = 0.0
+        self.enemy_labels = {}         # debug mode text showing each shark's state
 
         # Input state kept up to date by event handlers
         self.keys = set()             # keys currently held down
@@ -131,6 +150,102 @@ class GameView(arcade.View):
         self.eating_effects = []
 
         self.debugging = self.window.debugging
+
+    def is_off_screen(self, sprite, margin=ENEMY_SHARK_OFFSCREEN_MARGIN):
+        """True if the sprite is out of view, by at least margin pixels"""
+        left, right, bottom, top = self.view_bounds()
+        return (sprite.right < left - margin or sprite.left > right + margin
+                or sprite.top < bottom - margin or sprite.bottom > top + margin)
+
+    def pick_spawn_corner(self, route, closest=False):
+        """
+        Index of a corner of this patrol route a shark can (re)spawn at, or None
+        It must be at least ENEMY_SHARK_MIN_SPAWN_DISTANCE from the player and off screen
+        closest=True picks the allowed corner nearest the player instead of a random one
+        """
+        left, right, bottom, top = self.view_bounds()
+        margin = ENEMY_SHARK_OFFSCREEN_MARGIN
+        allowed = [i for i, (x, y) in enumerate(route)
+                   if math.dist((x, y), self.shark.position) >= ENEMY_SHARK_MIN_SPAWN_DISTANCE
+                   and not (left - margin < x < right + margin
+                            and bottom - margin < y < top + margin)]
+        if not allowed:
+            return None
+        if closest:
+            return min(allowed, key=lambda i: math.dist(route[i], self.shark.position))
+        return random.choice(allowed)
+
+    def routes_nearest_first(self):
+        """The patrol routes, the one passing closest to the player first"""
+        return sorted(self.level.patrol_routes,
+                      key=lambda route: distance_to_route(self.shark.position, route))
+
+    def find_spawn_spot(self):
+        """
+        (route, corner) for the enemy shark to (re)spawn at: on the route that passes closest
+        to the player, at its corner nearest the player that's still off screen and at least
+        ENEMY_SHARK_MIN_SPAWN_DISTANCE away. None if no route has such a corner right now
+        """
+        for route in self.routes_nearest_first():
+            corner = self.pick_spawn_corner(route, closest=True)
+            if corner is not None:
+                return route, corner
+        return None
+
+    def spawn_enemy(self):
+        """Add the enemy shark if there isn't one yet; if there's nowhere to put it right now,
+        update_enemies calls this again next frame"""
+        if self.enemy_list:
+            return
+        spot = self.find_spawn_spot()
+        if spot is not None:
+            self.enemy_list.append(EnemyShark(*spot))
+
+    def relocate_enemy(self, enemy):
+        """
+        A shark that hasn't chased the player for ENEMY_SHARK_RELOCATE_TIME is moved to the
+        route nearest the player, so a player who stays away from its route still meets it.
+        Only while it's out of sight
+        """
+        if enemy.calm_time < ENEMY_SHARK_RELOCATE_TIME or not self.is_off_screen(enemy):
+            return
+        spot = self.find_spawn_spot()
+        if spot is not None:   # otherwise try again next frame
+            enemy.route, corner = spot
+            enemy.respawn(corner)   # also resets calm_time
+
+    def update_enemies(self, delta_time):
+        """Move every enemy shark, get stuck ones loose, and take out any that swam into a mine"""
+        # after a mine got the shark, wait ENEMY_SHARK_RESPAWN_TIME before a new one appears
+        if self.enemy_respawn_time > 0:
+            self.enemy_respawn_time -= delta_time
+        else:
+            self.spawn_enemy()
+        # a copy of the list, because a mine can take a shark out of it
+        for enemy in list(self.enemy_list):
+            enemy.think(delta_time, self.shark, self.level,
+                        on_screen=not self.is_off_screen(enemy, margin=0),
+                        off_screen=self.is_off_screen(enemy))
+            enemy.update(delta_time, self.shark)
+        for enemy in self.enemy_list:
+            hit_rock = self.level.keep_out_of_rock(enemy, shark_barriers=True)
+            # with the move final, see if it leapt out of the water or fell back in
+            self.splash(enemy.cross_surface(), enemy.center_x)
+            # stuck sharks back out and turn around on their own; one that still can't
+            # turn around is put back on its route, but only where the player can't see it
+            if enemy.check_if_stuck(delta_time, hit_rock) and self.is_off_screen(enemy):
+                corner = self.pick_spawn_corner(enemy.route)
+                if corner is not None:
+                    enemy.respawn(corner)
+            # swam into a mine: it's gone, the player scores for luring it there,
+            # and a new one appears after a while
+            if self.level.mine_touching(enemy):
+                enemy.remove_from_sprite_lists()
+                self.shark.add_score(ENEMY_SHARK_KILL_SCORE)
+                self.enemy_respawn_time = ENEMY_SHARK_RESPAWN_TIME
+                continue
+            self.relocate_enemy(enemy)
+            enemy.resolve_contact(self.shark, delta_time)
 
     def on_resize(self, width, height):
         # the window was resized or maximized: fit both cameras to its new size
@@ -231,18 +346,16 @@ class GameView(arcade.View):
             if self.level.keep_out_of_rock(fish):  # undo any move into rock
                 fish.hit_rock()                    # and swim somewhere else
 
-        # replace eaten fish so there are always FISH_COUNT in the ocean
-        while len(self.fish_list) < FISH_COUNT:
-            self.fish_list.append(new_fish(self.level, self.shark))
+        # once enough fish are eaten, a new school swims in to replace them
+        if len(self.fish_list) < RESPAWN_BELOW:
+            self.fish_list.extend(spawn_school(self.level, self.shark))
 
         self.seagulls.update(delta_time, self.view_bounds())
 
-        for enemy in self.enemy_list:
-            enemy.update(delta_time, self.shark)
-            self.level.keep_out_of_rock(enemy)
-            enemy.resolve_contact(self.shark, delta_time)
+        self.update_enemies(delta_time)
 
         self.level.keep_out_of_rock(self.shark)
+        self.shark.record_trail()                 # the trail enemy sharks follow around corners
 
         self.follow_shark(delta_time)             # move the camera after it
         self.bubbles.update(delta_time, self.view_bounds())
@@ -270,15 +383,17 @@ class GameView(arcade.View):
         if self.shark.health <= 0:
             self.window.show_game_over(self)
 
-    def splash(self, speed):
+    def splash(self, speed, x=None):
         """
-        Spray and bubbles where the shark leapt out of the water or fell back in,
+        Spray and bubbles where a shark leapt out of the water or fell back in,
         bigger the faster it went through the surface (speed is 0 if it didn't)
+        x is where it crossed, the player's shark unless given
         """
         if speed <= SPLASH_MIN_SPEED:
             return
         strength = min(1.0, speed / SPLASH_FULL_SPEED)   # 0 to 1
-        x = self.shark.center_x
+        if x is None:
+            x = self.shark.center_x
 
         def drop(_emitter):
             # one drop of spray thrown up and a little to either side fading as it falls back
@@ -358,6 +473,8 @@ class GameView(arcade.View):
     def show_hit_boxes_and_path_lines(self):
         """Debug mode: outline every hit box in red and draw each fish's path so far"""
         self.shark.draw_hit_box(color=arcade.color.RED, line_thickness=1)
+        if len(self.shark.trail) > 1:   # the player's trail that enemy sharks follow
+            arcade.draw_line_strip(self.shark.trail, arcade.color.WHITE, 1)
         self.shark.draw_eat_hit_box()
 
         for seagull in self.seagulls.birds:
@@ -367,11 +484,38 @@ class GameView(arcade.View):
             fish.draw_hit_box(color=arcade.color.RED, line_thickness=1)
 
             # draw this fish's path so far
-            if len(fish.trail) > 1:
-                arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
+            #if len(fish.trail) > 1:
+                #arcade.draw_line_strip(fish.trail, arcade.color.RED, 2)
+
+        # patrol routes in light blue
+        for route in self.level.patrol_routes:
+            arcade.draw_line_strip(route + route[:1], arcade.color.LIGHT_BLUE, 2)
+        # shark_keep_out barriers in magenta
+        for barrier in self.level.shark_barriers:
+            arcade.draw_polygon_outline(barrier.points, arcade.color.MAGENTA, 2)
 
         for enemy in self.enemy_list:
             enemy.draw_hit_box(color=arcade.color.RED, line_thickness=1)
+            # the trail it will follow home, and the corner it's heading to
+            if enemy.trail:
+                arcade.draw_line_strip(enemy.trail + [enemy.position], arcade.color.ORANGE, 2)
+            # what it's swimming at during a chase: the player or a point on the player's trail
+            if enemy.state == "chase" and enemy.chase_target is not None:
+                arcade.draw_line(enemy.center_x, enemy.center_y, *enemy.chase_target,
+                                 arcade.color.YELLOW, 1)
+            corner_x, corner_y = enemy.route[enemy.next_corner]
+            arcade.draw_circle_outline(corner_x, corner_y, 20, arcade.color.LIGHT_BLUE, 2)
+            
+            # its state above it, e.g. "chase 2.4s"
+            label = self.enemy_labels.setdefault(
+                enemy, arcade.Text("", 0, 0, arcade.color.RED, 14, anchor_x="center"))
+            label.text = f"{enemy.state} {enemy.state_time:.1f}s"
+            if enemy.escape_time is not None:
+                label.text += " backing out"
+            if enemy.lunge is not None:
+                label.text += f" {enemy.lunge}"
+            label.position = (enemy.center_x, enemy.top + 10)
+            label.draw()
 
 
 class SharkWindow(arcade.Window):

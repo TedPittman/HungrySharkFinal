@@ -8,15 +8,16 @@ import arcade
 from arcade.geometry import are_polygons_intersecting
 from arcade import hitbox
 from hud import Timer
-from tail_animation import make_swim_frames
+from tail_animation import beat_tail, make_swim_frames, swim_frame
 from constants import (BACK_OUT_GIVE_UP, BACK_OUT_SPEED, BACK_OUT_TIME, BOOST_SPEED,
-                       BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FLOOR_Y, GRAVITY,
-                       HUNGER_GROWTH, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH,
-                       PIXELS_PER_METER, SEAGULL_SCORE,
+                       BOOST_TURN_FACTOR, COOLDOWN, FISH_SCORE, FISH_HEALTH_BONUS, FLOOR_Y, 
+                       GRAVITY, HUNGER_GROWTH, IMAGES, KILL_FACTOR, MAX_BOOST, MAX_HEALTH,
+                       PIXELS_PER_METER, SEAGULL_SCORE, SEAGULL_HEALTH_BONUS,
                        SHARK_ACCELERATION, SHARK_CRUISE_SPEED, SHARK_DECELERATION,
                        SHARK_EAT_HIT_BOX_POINTS, SHARK_IDLE_SPEED, SHARK_IMAGE,
                        SHARK_IMAGE_FACES_LEFT, SHARK_LENGTH, SHARK_TAIL_BEATS_CRUISE,
-                       SHARK_TAIL_BEATS_IDLE, SHARK_TURN_RATE, STUCK_FRACTION, STUCK_TIME,
+                       SHARK_TAIL_BEATS_IDLE, SHARK_TRAIL_POINTS, SHARK_TRAIL_SPACING,
+                       SHARK_TURN_RATE, STUCK_FRACTION, STUCK_TIME,
                        TIMER_POSITION_X, TIMER_POSITION_Y, TIMER_RADIUS, WATER_ENTRY_DAMPING)
 from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
 
@@ -34,6 +35,26 @@ def angle_difference(a, b):
     """
     # shift by pi wrap into the range 0..2pi with modulo then shift back by pi
     return (b - a + math.pi) % math.tau - math.pi
+
+
+def rock_has_stuck(sprite, delta_time, hit_rock):
+    """
+    True once rock has kept a sprite (the shark, an enemy) from getting anywhere for
+    STUCK_TIME seconds: rock is in the way (hit_rock) and it covered only a small part
+    of the distance its speed should have taken it
+    The sprite needs previous, speed and stuck_time (the seconds counted so far, which
+    start over when this says True or the sprite gets moving again)
+    """
+    old_x, old_y, _, _ = sprite.previous
+    moved = math.dist((old_x, old_y), sprite.position)
+    if not (hit_rock and moved < STUCK_FRACTION * sprite.speed * delta_time):
+        sprite.stuck_time = 0.0
+        return False
+    sprite.stuck_time += delta_time
+    if sprite.stuck_time < STUCK_TIME:
+        return False
+    sprite.stuck_time = 0.0
+    return True
 
 
 def point_along_heading(sprite, pictures=None):
@@ -117,6 +138,9 @@ class Shark(arcade.Sprite):
         self.escape_time = None             # seconds since it started backing out, or None
         self.turn_tries = 0                 # turn-around attempts since it started backing out
 
+        self.trail = [(x, y)]               # recent positions, newest last, for enemy sharks to
+                                            # follow around corners (see record_trail)
+
         # Timers to track boost and cooldown
         self.boost_timer = Timer(MAX_BOOST, MAX_BOOST, TIMER_POSITION_X, TIMER_POSITION_Y,
                                  TIMER_RADIUS)
@@ -191,6 +215,12 @@ class Shark(arcade.Sprite):
     def add_score(self, amount):
         """Add score to the player's total"""
         self.score += amount
+
+    def record_trail(self):
+        """Keeps a trail of points every 60 pixels. Only stores 30 points"""
+        if math.dist(self.trail[-1], self.position) > SHARK_TRAIL_SPACING:
+            self.trail.append(self.position)
+            del self.trail[:-SHARK_TRAIL_POINTS]    # deletes all except 30
 
     # same arguments as arcade.Sprite.update, which pylint flags
     # pylint: disable-next=keyword-arg-before-vararg
@@ -269,10 +299,8 @@ class Shark(arcade.Sprite):
         self._keep_in_bounds()
 
         # 7. beat the tail: faster the faster the shark swims, never slower than the idle beat
-        beats_per_second = max(SHARK_TAIL_BEATS_IDLE,
-                               SHARK_TAIL_BEATS_CRUISE * self.speed / SHARK_CRUISE_SPEED)
-        # % 1.0 starts the next beat once this one is finished
-        self.tail_beat = (self.tail_beat + beats_per_second * delta_time) % 1.0
+        self.tail_beat = beat_tail(self.tail_beat, self.speed, SHARK_CRUISE_SPEED,
+                                   (SHARK_TAIL_BEATS_IDLE, SHARK_TAIL_BEATS_CRUISE), delta_time)
 
         # 8. point the picture the way the shark is heading
         self.face_heading()
@@ -344,7 +372,7 @@ class Shark(arcade.Sprite):
         Called every frame after the level has kept the shark out of rock
         hit_rock is True when rock stopped some of this frame's turn or move
         """
-        old_x, old_y, old_heading, _ = self.previous
+        old_heading = self.previous[2]
 
         # backing out: done once it tried turning around w/ _back_out and the
         # level didnt undo the turn which would have put the old heading back
@@ -358,15 +386,9 @@ class Shark(arcade.Sprite):
 
         # stuck: rock is in the way and the shark covered only a small part of the
         # distance its speed should have taken it
-        moved = math.dist((old_x, old_y), self.position)
-        if hit_rock and moved < STUCK_FRACTION * self.speed * delta_time:
-            self.stuck_time += delta_time
-            if self.stuck_time >= STUCK_TIME:
-                self.stuck_time = 0.0
-                self.escape_time = 0.0     # start backing out next frame (_back_out)
-                self.turn_tries = 0
-        else:
-            self.stuck_time = 0.0
+        if rock_has_stuck(self, delta_time, hit_rock):
+            self.escape_time = 0.0     # start backing out next frame (_back_out)
+            self.turn_tries = 0
 
     def cross_surface(self):
         """
@@ -410,8 +432,7 @@ class Shark(arcade.Sprite):
         picture is the swim frame for how far through the tail beat it is"""
         # the frame for how far through the tail beat the shark is facing right and left
         # all frames facing one way share the same hit box, so the tail doesnt change it
-        frame = int(self.tail_beat * len(self.swim_frames[0]))
-        point_along_heading(self, (self.swim_frames[0][frame], self.swim_frames[1][frame]))
+        point_along_heading(self, swim_frame(self.swim_frames, self.tail_beat))
 
     def get_depth(self):
         """How far below the water surface the shark is, in meters"""

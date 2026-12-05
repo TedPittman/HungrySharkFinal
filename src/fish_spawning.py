@@ -1,49 +1,44 @@
 """
-Spawns fish at random points inside the "fish_spawn" polygon on the map's spawns layer
+Spawns schools of fish inside the rectangles on the map's "fish_schools" layer
+
+The game starts with one school in every box. Whenever the shark has eaten enough
+that fewer than RESPAWN_BELOW fish are left, a new school appears in a random box
 """
 
 import math
 import random
 
 import arcade
-from arcade.geometry import is_point_in_polygon
 
 from fish import Fish
 
-FISH_COUNT = 60    # how many fish start in the ocean (and are kept there)
+SCHOOL_SIZE = 5             # fish in each school
+RESPAWN_BELOW = 61          # spawn a new school when fewer fish than this are left
+SHARK_SAFE_DISTANCE = 750   # new schools only spawn in boxes at least this far from the shark
 
 
-def random_point_in_polygon(polygon):
-    """A random (x, y) inside the polygon"""
-    # pick random points in the entire map around the polygon until one lands inside it
-    xs, ys = zip(*polygon)
-    while True:
-        x = random.uniform(min(xs), max(xs))
-        y = random.uniform(min(ys), max(ys))
-        if is_point_in_polygon(x, y, polygon):
-            return x, y
+def school_in_box(box):
+    """SCHOOL_SIZE fish at random points inside the """
+    return [Fish(random.uniform(box.left, box.right), random.uniform(box.bottom, box.top))
+            for _ in range(SCHOOL_SIZE)]
 
 
-def new_fish(level, shark):
+def spawn_school(level, shark):
     """
-    One fish at a random point inside the fish_spawn area that isn't rock,
-    more than 750 pixels from the shark
+    A school of fish in a random fish_schools box away from the shark
+    (any box if the shark is near all of them)
     """
-    # the polygon's corners in game coordinates
-    area = level.spawn_point("fish_spawn", None)
-
-    # keep picking random points until one is in open water
-    # and far enough from the shark
-    random_point = random_point_in_polygon(area)
-    while level.is_rock(*random_point) or math.dist(random_point, shark.position) <= 750:
-        random_point = random_point_in_polygon(area)
-
-    return Fish(*random_point)
+    far_boxes = [box for box in level.school_boxes
+                 if math.dist(box.center, shark.position) > SHARK_SAFE_DISTANCE]
+    boxes = far_boxes or level.school_boxes
+    if not boxes:
+        return []
+    return school_in_box(random.choice(boxes))
 
 
-def spawn_fish(level, shark, count=FISH_COUNT):
-    """A SpriteList of count fish at random points inside fish_spawn area"""
+def spawn_fish(level, _shark=None):
+    """A SpriteList with one school of fish in every fish_schools box"""
     fish_list = arcade.SpriteList()
-    for _ in range(count):
-        fish_list.append(new_fish(level, shark))
+    for box in level.school_boxes:
+        fish_list.extend(school_in_box(box))
     return fish_list

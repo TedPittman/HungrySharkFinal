@@ -19,6 +19,8 @@ moves a little after the rest so the tail ripples like a wave instead of flappin
 like a board
 
 frames are made once when the first game starts and reused after that
+the fish are bent the same way, just from further forward and with a bigger fin turn
+(the settings are passed in, see make_swim_frames)
 
 references for bending a picture into a wave w/ Pillow:
 - Pillow's Image docs for crop, resize and paste, the three steps used on every strip
@@ -49,11 +51,14 @@ STRIP_WIDTH = 2
 
 
 @functools.cache
-def make_swim_frames(picture, faces_left):
+def make_swim_frames(picture, faces_left, tail_start=SHARK_TAIL_START, tail_turn=SHARK_TAIL_TURN):
     """
-    one whole tail beat made from the still shark picture (an arcade texture)
+    one whole tail beat made from a still picture of a shark or fish (an arcade texture)
     returns (frames facing right, frames facing left) like the shark two pictures
+    tail_start: where the body starts bending (fraction of its length from the nose)
+    tail_turn: degrees the tail fin turns toward or away from us at each end of a sweep
     functools.cache means the first game makes them and every game after reuses them
+    player's shark and the enemy shark share the same ones
     """
     image = picture.image.convert("RGBA")
     hit_box = picture.hit_box_points
@@ -74,24 +79,46 @@ def make_swim_frames(picture, faces_left):
     # where the shark is inside the picture, skipping the see through border around it
     nose, top, tail_tip, bottom = padded.getbbox()
     # where the body starts to bend, and the line running down the middle of the body
-    bend_start = round(nose + SHARK_TAIL_START * (tail_tip - nose))
+    bend_start = round(nose + tail_start * (tail_tip - nose))
     middle_y = (top + bottom) / 2
 
     frames = []
     for number in range(SHARK_TAIL_FRAMES):
         # how far through the tail beat this frame is: 0 up to almost a full circle (2 pi)
         beat = math.tau * number / SHARK_TAIL_FRAMES
-        bent = bend_tail(padded, beat, bend_start, tail_tip, middle_y)
+        bent = bend_tail(padded, beat, bend_start, tail_tip, middle_y, tail_turn)
         # every frame keeps the still picture's hit box so bumping into things doesn't wiggle
         # the hash is just a name for the frame in arcade's texture atlas
-        frames.append(arcade.Texture(bent, hit_box_points=hit_box,
-                                     hash=f"{picture.image_data.hash}-tail-{number}"))
+        frames.append(arcade.Texture(
+            bent, hit_box_points=hit_box,
+            hash=f"{picture.image_data.hash}-tail-{tail_start}-{tail_turn}-{number}"))
 
     # the frames face left so mirror them to face right like the still picture in shark.py
     facing_right = tuple(frame.flip_left_right() for frame in frames)
     # then flip those top to bottom for swimming left (see Shark.__init__ for why)
     facing_left = tuple(frame.flip_top_bottom() for frame in facing_right)
     return facing_right, facing_left
+
+
+def beat_tail(tail_beat, speed, cruise_speed, beats, delta_time):
+    """
+    how far through its tail beat (0 to 1) a shark or fish is after this frame
+    beats is (beats per second while drifting, beats per second at cruise_speed):
+    the tail beats faster the faster it swims, but never slower than the drifting rate
+    """
+    idle_beats, cruise_beats = beats
+    beats_per_second = max(idle_beats, cruise_beats * speed / cruise_speed)
+    # % 1.0 starts the next beat once this one is finished
+    return (tail_beat + beats_per_second * delta_time) % 1.0
+
+
+def swim_frame(swim_frames, tail_beat):
+    """
+    the (facing right, facing left) pair of pictures for how far through its tail beat
+    a shark or fish is, for point_along_heading in shark.py
+    """
+    frame = int(tail_beat * len(swim_frames[0]))
+    return swim_frames[0][frame], swim_frames[1][frame]
 
 
 def tail_swing(along, beat):
@@ -106,11 +133,13 @@ def tail_swing(along, beat):
     return along * along * math.sin(beat - TIP_DELAY * along)
 
 
-def bend_tail(picture, beat, bend_start, tail_tip, middle_y):
+# pylint: disable-next=too-many-arguments, too-many-positional-arguments
+def bend_tail(picture, beat, bend_start, tail_tip, middle_y, tail_turn):
     """
     one frame of the tail beat: the picture with its tail cut into strips and
     each strip swung toward or away from us
     picture faces left (tail on the right) and bend_start to tail_tip is the part that bends
+    tail_turn is how many degrees the tail turns at a full swing
     """
     frame = picture.copy()
     # wipe the tail off the copy, swung strips get glued back in its place
@@ -129,9 +158,9 @@ def bend_tail(picture, beat, bend_start, tail_tip, middle_y):
         swing = tail_swing(along, beat)
 
         # narrower the more it's swung either way
-        # at a full swing it's turned SHARK_TAIL_TURN degrees
+        # at a full swing it's turned tail_turn degrees
         # cos of the turn is how much of its width we still see
-        width = strip.width * math.cos(math.radians(SHARK_TAIL_TURN) * abs(swing))
+        width = strip.width * math.cos(math.radians(tail_turn) * abs(swing))
         # taller when swung toward us (swing above 0) shorter when away
         height_scale = 1 + NEAR_SIZE * swing
 
