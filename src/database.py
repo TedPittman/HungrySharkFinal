@@ -43,6 +43,7 @@ class Firebase:
             check if a high score was achieved, and updates the database
         record_game: logs a game with all player stats into the database
         get_top_users: the users with the highest high scores, best first
+        get_games: every logged game of some users
     """
 
     users_collection = 'users'
@@ -96,7 +97,8 @@ class Firebase:
         self.game_log_ref.add({
             'userid': user.id,
             'username': user.name,
-            'user_highscore': user.highscore,
+            # user was read before this game, so this game may be their new high score
+            'user_highscore': max(user.highscore, score),
             'round_score': score,
             'time_alive': time_alive,
             'distance_traveled': distance_traveled,
@@ -108,6 +110,13 @@ class Firebase:
         """The count users with the highest high scores, best first"""
         query = self.users_ref.order_by('highscore', direction=Query.DESCENDING).limit(count)
         return [User.from_dict(doc.to_dict()) for doc in query.stream()]
+
+    def get_games(self, user_ids):
+        """every logged game of the users with these ids (Firestore allows up to 30)"""
+        if not user_ids:
+            return []   # Firestore refuses an 'in' filter with empty list
+        query = self.game_log_ref.where(filter=FieldFilter('userid', 'in', user_ids))
+        return [doc.to_dict() for doc in query.stream()]
 
 
 class User:

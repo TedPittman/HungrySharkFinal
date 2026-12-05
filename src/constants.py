@@ -39,7 +39,7 @@ MAXIMIZED = True                                    # start with the window maxi
 # keeping its shape, so the game looks the same at any window size, just bigger
 SCREEN_WIDTH = 1280                                 # window width, in pixels
 SCREEN_HEIGHT = 720                                 # window height, in pixels
-SCREEN_TITLE = "Hungry Shark (Stage 1: Swimming)"   # text shown in the title bar
+SCREEN_TITLE = "Hungry Shark Remake"   # text shown in the title bar
 BACKGROUND_COLOR = (20, 92, 148)                    # ocean blue: the menus' background, and the
                                                     # water's color at DEEP_WATER_HEIGHT (R, G, B)
 
@@ -195,8 +195,10 @@ ENEMY_SHARK_RELOCATE_TIME = 30.0       # a shark that hasn't chased the player f
                                        # seconds is moved (out of sight) to the patrol route
                                        # nearest the player
 
-ENEMY_SHARK_KILL_SCORE = 500           # score for luring the enemy shark into a mine
-ENEMY_SHARK_RESPAWN_TIME = 20          # seconds after a mine gets it before a new one appears
+ENEMY_SHARK_MINE_HITS = 3              # mines the enemy shark has to swim into before it dies
+                                       # (each one goes off and is gone from the map)
+ENEMY_SHARK_KILL_SCORE = 500           # score for luring the enemy shark into its last mine
+ENEMY_SHARK_RESPAWN_TIME = 20          # seconds after the mines get it before a new one appears
 
 # seagulls flying over the water (see seagulls.py)
 # where they are, how big and how fast is set in the map: pictures on its "seagulls" layer
@@ -324,7 +326,8 @@ BUTTON_SPACING = 20                  # gap between buttons in pixels
 NAME_MAX_LENGTH = 16                 # longest name a player can type
 
 # leaderboard
-LEADERBOARD_SIZE = 10                # how many of the best scores are listed
+LEADERBOARD_SIZE = 10                # how many players are listed, the best game first
+ROW_HOVER_COLOR = (255, 255, 255, 30)  # behind the leaderboard row under the mouse
 # Firebase key for the team's online leaderboard. It's secret, so .gitignore keeps it out of git:
 # put your copy in the hungry_shark folder. Without it, scores are saved in LEADERBOARD_FILE
 CREDENTIALS_FILE = Path(__file__).resolve().parent.parent / "credentials.json"

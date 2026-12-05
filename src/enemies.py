@@ -88,8 +88,7 @@ class EnemyShark(arcade.Sprite):
         # biting and knocking the player back
         self.attack_cooldown = 0.0      # seconds until it can bite again
         self.knockback_remaining = 0.0  # how much further to push the player after a bite
-        self.knockback_dx = 0.0         # which way to push it (x direction)
-        self.knockback_dy = 0.0         # ^ (y direction)
+        self.knockback_direction = (0.0, 0.0)   # which way to push it (x, y)
 
         self.route = route
 
@@ -110,6 +109,7 @@ class EnemyShark(arcade.Sprite):
         self.lunge = None           # None, WINDUP or LUNGE
         self.lunge_time = 0.0       # seconds into the current lunge phase
         self.lunge_cooldown = 0.0   # seconds until it may lunge again
+        self.mine_hits = 0          # mines it has swum into (ENEMY_SHARK_MINE_HITS kills it)
         self.respawn(corner)
 
     def respawn(self, corner):
@@ -258,7 +258,7 @@ class EnemyShark(arcade.Sprite):
                 # timer is reset to maximum duration
                 self.attack_cooldown = ENEMY_SHARK_ATTACK_COOLDOWN
                 # player is knocked back in direction of enemy hit
-                self.knockback_dx, self.knockback_dy = direction_x, direction_y
+                self.knockback_direction = (direction_x, direction_y)
                 self.knockback_remaining = ENEMY_SHARK_KNOCKBACK_DISTANCE
                 bit = True
                 # recoil: its speed drops the moment it bites (not gradually like its normal
@@ -273,8 +273,9 @@ class EnemyShark(arcade.Sprite):
             # don't overshoot what's left
             step = min(self.knockback_remaining, ENEMY_SHARK_KNOCKBACK_SPEED * delta_time)
             # knock back the player
-            player.center_x += self.knockback_dx * step
-            player.center_y += self.knockback_dy * step
+            push_x, push_y = self.knockback_direction
+            player.center_x += push_x * step
+            player.center_y += push_y * step
             self.knockback_remaining -= step
         return bit
 

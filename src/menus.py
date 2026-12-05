@@ -17,8 +17,9 @@ import arcade.gui
 from tail_animation import make_swim_frames
 from constants import (BACKGROUND_COLOR, BUTTON_SPACING, BUTTON_WIDTH, HIGHLIGHT_COLOR, IMAGES,
                        LEADERBOARD_SIZE, MENU_THEME_FILE, NAME_MAX_LENGTH, OVERLAY_COLOR,
-                       PANEL_COLOR, PIXELS_PER_METER, SCREEN_HEIGHT, SCREEN_WIDTH, SHARK_IMAGE,
-                       SHARK_IMAGE_FACES_LEFT, SHARK_TAIL_BEATS_IDLE, TEXT_COLOR, TITLE_COLOR)
+                       PANEL_COLOR, PIXELS_PER_METER, ROW_HOVER_COLOR, SCREEN_HEIGHT,
+                       SCREEN_WIDTH, SHARK_IMAGE, SHARK_IMAGE_FACES_LEFT, SHARK_TAIL_BEATS_IDLE,
+                       TEXT_COLOR, TITLE_COLOR)
 
 CENTER_X = SCREEN_WIDTH / 2
 ENTER_KEYS = {arcade.key.ENTER, arcade.key.NUM_ENTER}
@@ -66,6 +67,9 @@ class Screen(arcade.View):
     # buttons only react to the mouse while their screen is showing
     def on_show_view(self):
         self.ui.enable()
+        # fit the window again, in case it changed size while another screen was showing
+        # (going back from a player's games to the leaderboard)
+        self.on_resize(self.window.width, self.window.height)
 
     def on_hide_view(self):
         self.ui.disable()
@@ -181,8 +185,7 @@ class GameOverView(Screen):
         self.add_button("Play again", self.window.start_game)
         self.add_button("Main menu", self.window.show_menu)
 
-        minutes, seconds = divmod(self.time_alive, 60)
-        stats = (f"Survived {minutes}:{seconds:02d}      Fish eaten: {self.fish_eaten}      "
+        stats = (f"Survived {play_time(self.time_alive)}      Fish eaten: {self.fish_eaten}      "
                  f"Swam {self.distance} m")
         self.texts = [
             centered_text("Game Over", 590, TITLE_COLOR, 56, bold=True),
@@ -273,9 +276,48 @@ def play_time(seconds):
     return f"{hours}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes}:{seconds:02d}"
 
 
+def row_texts(cells, columns, y, color, header=False):
+    """
+    pyacrade Text object for each cell of one table row at height y (header=True: smaller and bold)
+    columns: (x, anchor) for each cell
+    anchor "left" starts the text at x, "right" ends it there
+    """
+    return [arcade.Text(str(cell), x, y, color, 14 if header else 16, bold=header,
+                        anchor_x=anchor, anchor_y="center")
+            for cell, (x, anchor) in zip(cells, columns)]
+
+
+def game_cells(game):
+    """game's score, time survived, fish eaten and distance swum, as shown in the tables"""
+    return [f"{game.score:,}", play_time(game.time), game.fish, f"{game.distance:,} m"]
+
+
+ROW_HEIGHT = 36   # pixels from one table row to the next
+
+# the leaderboard's columns, (x, anchor) for each:
+# rank, name, then the player's best game
+# (score, time, fish, distance), then all their games (how many, and time, fish and distance
+# added up)
+# uses similar x positions as previous commit
+LEADERBOARD_COLUMNS = [(CENTER_X - 525, "right"), (CENTER_X - 505, "left"),
+                       (CENTER_X - 235, "right"), (CENTER_X - 135, "right"),
+                       (CENTER_X - 60, "right"), (CENTER_X + 70, "right"),
+                       (CENTER_X + 195, "right"), (CENTER_X + 300, "right"),
+                       (CENTER_X + 375, "right"), (CENTER_X + 520, "right")]
+
+# the player screen's columns, (x, anchor) for each: the game's place in their list, score,
+# time survived, fish eaten and distance swum
+# all "right" aligned so the digits of every row line up under each other, and spread across the
+# PlayerView panel, which is narrower than the leaderboard's
+PLAYER_COLUMNS = [(CENTER_X - 300, "right"), (CENTER_X - 140, "right"), (CENTER_X - 10, "right"),
+                  (CENTER_X + 110, "right"), (CENTER_X + 300, "right")]
+
+
 class LeaderboardView(Screen):
     """
-    The best scores one row per player
+    players with the best games, one row each: their best game's score, time, fish and
+    distance, then how many games they've played and those stats added up over all of them
+    Clicking a row shows every game that player has played (PlayerView)
     request: the leaderboard save or load running in the background (see leaderboard.py)
     highlight: the name just saved, shown in a different color
     """
@@ -286,59 +328,71 @@ class LeaderboardView(Screen):
 
         self.request = request
         self.highlight = highlight
-        self.table = None   # Text for every cell built once the request is done
+        self.table = None      # Text for every cell built once the request is done
+        self.row_areas = []    # where each player's row is, to tell which one is clicked
+        self.hovered = None    # number of the row under the mouse or None
 
-        self.title = centered_text("Leaderboard", 650, TITLE_COLOR, 44, bold=True)
+        self.title = centered_text("Leaderboard", 660, TITLE_COLOR, 44, bold=True)
         self.status = centered_text("Saving your score..." if highlight else "Loading...", 135,
                                     size=12)
-        # see-through panel behind the table: room for a header and LEADERBOARD_SIZE rows
-        self.panel = arcade.LRBT(CENTER_X - 560, CENTER_X + 560, 160, 600)
+        # see through panel behind the table: room for two header lines and LEADERBOARD_SIZE rows
+        self.panel = arcade.LRBT(CENTER_X - 560, CENTER_X + 560, 160, 615)
 
     def build_table(self):
-        """
-        One Text for every cell, header on top: rank, name, best score, games played, and the
-        player's totals over every game (distance swum, fish eaten, time played)
-        """
-        # x position of each column: the name is left-aligned, the rest line up on the right
-        rank_x, name_x = CENTER_X - 525, CENTER_X - 505
-        number_columns = [CENTER_X - 140, CENTER_X - 15, CENTER_X + 190, CENTER_X + 345,
-                          CENTER_X + 520]
-        headers = ["Best", "Games", "Total distance", "Total fish", "Total time"]
+        """one Text for every cell, the headers on top, and the area of each player's row"""
+        header_y = 565
+        # a heading over each group of columns then one over each column
+        table = row_texts(["Best game", "All games"],
+                          [(CENTER_X - 115, "center"), (CENTER_X + 345, "center")], 595,
+                          HIGHLIGHT_COLOR, header=True)
+        table += row_texts(["#", "Name", "Score", "Time", "Fish", "Distance",
+                            "Games", "Time", "Fish", "Distance"],
+                           LEADERBOARD_COLUMNS, header_y, TEXT_COLOR, header=True)
 
-        table = [
-            arcade.Text("#", rank_x, 575, TEXT_COLOR, 14, bold=True, anchor_x="right",
-                        anchor_y="center"),
-            arcade.Text("Name", name_x, 575, TEXT_COLOR, 14, bold=True, anchor_y="center"),
-        ]
-        for header, x in zip(headers, number_columns):
-            table.append(arcade.Text(header, x, 575, TEXT_COLOR, 14, bold=True,
-                                     anchor_x="right", anchor_y="center"))
-
-        for rank, row in enumerate(self.request.rows, start=1):
-            name, best, games, distance, fish, seconds = row
-            y = 575 - rank * 38   # each row 38 pixels below the one above
-            color = HIGHLIGHT_COLOR if name == self.highlight else TITLE_COLOR
-            # long names are cut short so they don't run into the Best column
-            shown_name = name if len(name) <= 16 else name[:15] + "…"
-            cells = [str(best), str(games), f"{distance:,} m", str(fish), play_time(seconds)]
-            table += [
-                arcade.Text(str(rank), rank_x, y, color, 16, anchor_x="right", anchor_y="center"),
-                arcade.Text(shown_name, name_x, y, color, 16, anchor_y="center"),
-            ]
-            for cell, x in zip(cells, number_columns):
-                table.append(arcade.Text(cell, x, y, color, 16, anchor_x="right",
-                                         anchor_y="center"))
+        for rank, player in enumerate(self.request.players, start=1):
+            y = header_y - rank * ROW_HEIGHT
+            color = HIGHLIGHT_COLOR if player.name == self.highlight else TITLE_COLOR
+            cells = [rank, player.name, *game_cells(player.best), len(player.games),
+                     play_time(player.total("time")), player.total("fish"),
+                     f"{player.total('distance'):,} m"]
+            table += row_texts(cells, LEADERBOARD_COLUMNS, y, color)
+            self.row_areas.append(arcade.LRBT(self.panel.left, self.panel.right,
+                                              y - ROW_HEIGHT / 2, y + ROW_HEIGHT / 2))
         return table
+
+    def row_at(self, x, y):
+        """number of the player row at window pixel (x, y), or None"""
+        # the window is scaled to fit (see SharkWindow.fit_camera)
+        # find the spot on the screen layout that pixel shows
+        x, y, _ = self.camera.unproject((x, y))
+        for number, area in enumerate(self.row_areas):
+            if area.point_in_rect((x, y)):
+                return number
+        return None
+
+    def on_mouse_motion(self, x, y, dx, dy):
+        # the mouse moved, see if it's over a player row and highlight it
+        self.hovered = self.row_at(x, y)
+
+    def on_mouse_press(self, x, y, button, modifiers):
+        # the mouse clicked, see if it's over a player row and switch to that player's games
+        number = self.row_at(x, y)
+        if number is not None:
+            self.hovered = None
+            self.window.show_view(PlayerView(self.request.players[number], back=self))
 
     def on_update(self, delta_time):
         # once the background save or load finishes build the table (only once)
         if self.request.done and self.table is None:
             self.table = self.build_table()
             note = self.request.note
-            if not self.request.rows:
+            names = [player.name for player in self.request.players]
+            if not names:
                 note = "No scores yet. Play a game!      " + note
-            elif self.highlight and self.highlight not in [row[0] for row in self.request.rows]:
+            elif self.highlight and self.highlight not in names:
                 note = f"{self.highlight} isn't in the top {LEADERBOARD_SIZE} yet      " + note
+            else:
+                note = "Click a player to see all their games      " + note
             self.status.text = note
 
     # symbol is the key that was pressed (arcade's name for it)
@@ -353,7 +407,103 @@ class LeaderboardView(Screen):
         self.camera.use()
         self.title.draw()
         arcade.draw_rect_filled(self.panel, PANEL_COLOR)
+        if self.hovered is not None:
+            arcade.draw_rect_filled(self.row_areas[self.hovered], ROW_HOVER_COLOR)
         for text in self.table or []:
             text.draw()
         self.status.draw()
         self.ui.draw()
+
+
+class PlayerView(Screen):
+    """
+    every game one player has played, highest score first, with their totals above
+    Opened by clicking the player's row on the leaderboard (LeaderboardView.on_mouse_press)
+    player: the Player whose games are shown (a name and a list of Games, see leaderboard.py)
+    back: the leaderboard screen to go back to
+    """
+    ROWS = 10   # games that fit in the panel at once, scrolling shows the rest
+
+    def __init__(self, player, back):
+        super().__init__(buttons_bottom=40, vertical=False)
+        # the leaderboard screen itself, not a new one:
+        # table is already built, so going
+        # back shows it right away without loading the scores from the database again
+        self.back = back
+        self.add_button("Back", lambda: self.window.show_view(self.back))
+        self.add_button("Main menu", self.window.show_menu)
+
+        # highest score first, so game 1 is always their best game
+        # (the same one the leaderboard shows in its "Best game" columns)
+        self.games = sorted(player.games, key=lambda game: game.score, reverse=True)
+        self.first = 0   # place in self.games of the game at the top of the panel
+        self.rows = []   # a Text for every cell of the games shown, rebuilt by scroll()
+        self.scroll(0)   # scroll by nothing just to build the rows for the first ROWS games
+
+        # the player's name as the title then a line with their totals over every game
+        self.title = centered_text(player.name, 660, TITLE_COLOR, 44, bold=True)
+        self.summary = centered_text(
+            f"Games {len(self.games)}      Time {play_time(player.total('time'))}      "
+            f"Fish {player.total('fish')}      Distance {player.total('distance'):,} m", 605)
+        # see through panel behind the table: the header at 555 near its top, then ROWS rows
+        # ROW_HEIGHT apart below it, and its bottom at 160 just above the scroll hint
+        self.panel = arcade.LRBT(CENTER_X - 360, CENTER_X + 360, 160, 580)
+        # the column names never change so unlike the rows they're built once here
+        self.header = row_texts(["#", "Score", "Time", "Fish", "Distance"], PLAYER_COLUMNS, 555,
+                                TEXT_COLOR, header=True)
+        # only explain scrolling when there are more games than fit in the panel
+        more = len(self.games) > self.ROWS
+        self.status = centered_text("Scroll or press Up / Down to see more games" if more else "",
+                                    135, size=12)
+
+    def scroll(self, change):
+        """
+        Move the list change games down (or up when change < 0) and make the Texts for the
+        games now shown, the best game highlighted
+        """
+        # first can go from 0 (the top of the list) to the last place that still fills the
+        # panel with ROWS games
+        self.first = max(0, min(len(self.games) - self.ROWS, self.first + change))
+        # make the rows again from scratch for the new games
+        self.rows = []
+        # the games that fit in the panel from first on
+        shown = self.games[self.first:self.first + self.ROWS]
+        # line counts the rows on screen from 1 at the top, number is the game's place in the
+        # whole list (what the # column shows)
+        for line, game in enumerate(shown, start=1):
+            number = self.first + line   # 1 is the best game
+            # the best game stands out in the highlight color
+            color = HIGHLIGHT_COLOR if number == 1 else TITLE_COLOR
+            # each row sits ROW_HEIGHT below the one above it, the first one row under the header
+            self.rows += row_texts([number, *game_cells(game)], PLAYER_COLUMNS,
+                                   555 - line * ROW_HEIGHT, color)
+
+    # override
+    def on_mouse_scroll(self, x, y, scroll_x, scroll_y):
+        # arcade calls this when the mouse wheel turns: scroll_y is up/down (positive when
+        # rolled up), scroll_x isn't used
+        # every turn of the wheel moves the list one game
+        if scroll_y:
+            self.scroll(-1 if scroll_y > 0 else 1)   # rolling the wheel up goes back up the list
+
+    def on_key_press(self, symbol, modifiers):
+        # the Down and Up arrows move the list one game at a time, like the mouse wheel
+        if symbol == arcade.key.DOWN:
+            self.scroll(1)
+        elif symbol == arcade.key.UP:
+            self.scroll(-1)
+        # Esc or Backspace do the same as the Back button
+        elif symbol in (arcade.key.ESCAPE, arcade.key.BACKSPACE):
+            self.window.show_view(self.back)
+
+    def on_draw(self):
+        self.clear()        # fill the window with the ocean color background (set in Screen)
+        self.camera.use()   # draw in this screen's layout, scaled up to fit the window
+        self.title.draw()
+        self.summary.draw()
+        # the panel goes first so the table's text is drawn on top of it
+        arcade.draw_rect_filled(self.panel, PANEL_COLOR)
+        for text in self.header + self.rows:
+            text.draw()
+        self.status.draw()
+        self.ui.draw()      # the Back and Main menu buttons

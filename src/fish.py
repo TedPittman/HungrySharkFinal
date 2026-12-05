@@ -4,14 +4,15 @@ generic fish class has random pathing
 import math
 import random
 import arcade
-from constants import (IMAGES, FISH_1_IMAGE, FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED,
-                       FISH_FLEE_SPEED, FISH_ACCELERATION, FISH_DECELERATION,
+from constants import (BACK_OUT_TIME, STUCK_FRACTION, STUCK_TIME, IMAGES, FISH_1_IMAGE,
+                       FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED, FISH_FLEE_SPEED,
+                       FISH_ACCELERATION, FISH_DECELERATION,
                        FISH_TURN_RATE, FLOOR_Y, FISH_PATH, FISH_ESCAPE_RADIUS, FISH_FLEE_DISTANCE,
                        FISH_FLEE_SPREAD, FISH_TAIL_BEATS_FLEE, FISH_TAIL_BEATS_IDLE,
                        FISH_TAIL_START, FISH_TAIL_TURN)
 from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
-# fish steer the same way as the shark
-from shark import angle_difference, point_along_heading
+# fish steer and get unstuck from rock the same way as the shark
+from shark import Shark, angle_difference, point_along_heading
 # and swim with the same kind of tail beat
 from tail_animation import beat_tail, make_swim_frames, swim_frame
 
@@ -45,6 +46,13 @@ class Fish(arcade.Sprite):
         self.fleeing = False        # True while swimming to a flee point picked by escape()
         self.pick_path(FISH_PATH, self.cur_path)
 
+        # getting unstuck from rock, backing out the same way as the shark (see check_if_stuck)
+        self.stuck_time = 0.0       # seconds since the latest stuck check
+        self.stuck_spot = (x, y)    # where it was at the latest stuck check
+        self.blocked = False        # True if rock got in its way since then
+        self.escape_time = None     # seconds since it started backing out of rock, or None
+        self.turn_tries = 0         # turn-around attempts since it started backing out
+
         self.trail = [(x, y)]       # saving this for the show_hit_boxes_and_path_lines()
 
         # position, heading and picture direction at the start of the latest update,
@@ -69,6 +77,43 @@ class Fish(arcade.Sprite):
         # the level uses it to stop the fish at the edge of rock
         self.previous = (self.center_x, self.center_y, self.heading, self.facing_left)
 
+        if self.escape_time is not None:
+            # wedged in rock: back up tail first, then turn around (the shark's own rule)
+            Shark._back_out(self, delta_time)   # pylint: disable=protected-access
+        else:
+            self._swim(delta_time, shark)
+
+        # move along the heading (tail first while backing out)
+        # cos/sin split the speed into horizontal and vertical parts
+        # scaling by delta_time keeps the shark's speed the same at any frame rate
+        distance = self.speed * delta_time
+        if self.escape_time is not None and self.escape_time < BACK_OUT_TIME:
+            distance = -distance
+        self.center_x += math.cos(self.heading) * distance
+        self.center_y += math.sin(self.heading) * distance
+
+        # stay inside the world below the surface and above the sand
+        self._keep_in_bounds()
+
+        # beat the tail (faster while fleeing) and point the picture the way the fish is heading
+        self.tail_beat = beat_tail(self.tail_beat, self.speed, FISH_FLEE_SPEED,
+                                   (FISH_TAIL_BEATS_IDLE, FISH_TAIL_BEATS_FLEE), delta_time)
+        self.face_heading()
+
+        # if fish is in bounds of fish path pick a new path
+        arrived = math.hypot(self.path_x - self.center_x,
+                             self.path_y - self.center_y) < 10
+        if arrived:
+            if self.fleeing:
+                # escaped: settle here so the normal path doesn't lead back toward the shark
+                self.fleeing = False
+                self.speed = FISH_IDLE_SPEED
+                self.origin_x, self.origin_y = self.center_x, self.center_y
+            self.pick_path(FISH_PATH, self.cur_path)
+
+    def _swim(self, delta_time, shark):
+        """Flee if the shark is close, turn toward the point it's swimming to and speed up
+        or slow down"""
         # swim away if the shark is too close
         if self.check_distance(shark):
             self._escape(shark)
@@ -94,31 +139,6 @@ class Fish(arcade.Sprite):
         else:
             # Slow down but stop exactly at the target instead of undershooting
             self.speed = max(target_speed, self.speed - FISH_DECELERATION * delta_time)
-
-        # 3. move along the heading
-        # cos/sin split the speed into horizontal and vertical parts
-        # scaling by delta_time keeps the shark's speed the same at any frame rate
-        self.center_x += math.cos(self.heading) * self.speed * delta_time
-        self.center_y += math.sin(self.heading) * self.speed * delta_time
-
-        # 4. stay inside the world, below the surface and above the sand
-        self._keep_in_bounds()
-
-        # 5. beat the tail (faster while fleeing) and point the picture the way the fish is heading
-        self.tail_beat = beat_tail(self.tail_beat, self.speed, FISH_FLEE_SPEED,
-                                   (FISH_TAIL_BEATS_IDLE, FISH_TAIL_BEATS_FLEE), delta_time)
-        self.face_heading()
-
-        # 6. If fish is in bounds of fish path pick a new path
-        arrived = math.hypot(self.path_x - self.center_x,
-                             self.path_y - self.center_y) < 10
-        if arrived:
-            if self.fleeing:
-                # escaped: settle here so the normal path doesn't lead back toward the shark
-                self.fleeing = False
-                self.speed = FISH_IDLE_SPEED
-                self.origin_x, self.origin_y = self.center_x, self.center_y
-            self.pick_path(FISH_PATH, self.cur_path)
 
     def check_distance(self, shark):
         """True if the shark is within FISH_ESCAPE_RADIUS pixels of the fish (center to center)"""
@@ -183,6 +203,36 @@ class Fish(arcade.Sprite):
             self.fleeing = False   # stop fleeing here, the rock is in the way
             self.origin_x, self.origin_y = self.center_x, self.center_y
         self.pick_path(FISH_PATH, self.cur_path)
+
+    def check_if_stuck(self, delta_time, hit_rock):
+        """
+        Notice when rock has the fish stuck (wedged in a corner, or pinned against rock at the
+        surface or sea floor) and start backing it out, which then works like the shark's
+        (Shark._back_out and Shark.check_if_stuck)
+        Called every frame after the level has kept the fish out of rock and after hit_rock()
+        """
+        if self.escape_time is not None:
+            # backing out: the shark's rule says when it has turned around (or given up)
+            Shark.check_if_stuck(self, delta_time, hit_rock)
+            if self.escape_time is None:
+                # swim on the way it now faces and settle there, like after fleeing,
+                # instead of heading straight back into the corner
+                self.path_x = self.center_x + math.cos(self.heading) * FISH_FLEE_DISTANCE
+                self.path_y = self.center_y + math.sin(self.heading) * FISH_FLEE_DISTANCE
+                self.fleeing = True
+            return
+
+        # stuck: rock got in its way in the last STUCK_TIME seconds and it's still about where
+        # it was then. Unlike the shark this looks at where it ended up instead of at each
+        # frame's move, because a fish pinned at the surface or sea floor jiggles every frame
+        self.stuck_time += delta_time
+        self.blocked = self.blocked or hit_rock
+        if self.stuck_time >= STUCK_TIME:
+            moved = math.dist(self.position, self.stuck_spot)
+            if self.blocked and moved < STUCK_FRACTION * self.speed * STUCK_TIME:
+                self.escape_time = 0.0     # start backing out next frame (Shark._back_out)
+                self.turn_tries = 0
+            self.stuck_time, self.stuck_spot, self.blocked = 0.0, self.position, False
 
     def face_heading(self):
         """Pick the right picture and rotate it to match the heading

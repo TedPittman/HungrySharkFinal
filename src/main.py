@@ -25,7 +25,8 @@ from arcade.particles import EmitBurst, Emitter, FadeParticle
 from constants import (CAMERA_SMOOTHING,
                        ENEMY_SHARK_MIN_SPAWN_DISTANCE, ENEMY_SHARK_OFFSCREEN_MARGIN,
                        ENEMY_SHARK_RELOCATE_TIME, ENEMY_SHARK_RESPAWN_TIME,
-                       ENEMY_SHARK_KILL_SCORE, EAT_COLOR, EATING_SOUND_FILE, FOAM_COLOR, GRAVITY,
+                       ENEMY_SHARK_KILL_SCORE, ENEMY_SHARK_MINE_HITS, EAT_COLOR,
+                       EATING_SOUND_FILE, FOAM_COLOR, GRAVITY,
                        MAXIMIZED, MOUSE_DEAD_ZONE, MOUSE_FULL_SPEED, SCREEN_HEIGHT,
                        SCREEN_TITLE, SCREEN_WIDTH, SHARK_BUBBLES_BOOST, SHARK_BUBBLES_SWIM,
                        SHARK_LENGTH, SPLASH_FULL_SPEED, SPLASH_MIN_SPEED, WATER_SPLASH_SOUND_FILE)
@@ -240,13 +241,16 @@ class GameView(arcade.View):
                 corner = self.pick_spawn_corner(enemy.route)
                 if corner is not None:
                     enemy.respawn(corner)
-            # swam into a mine: it's gone, the player scores for luring it there,
+            # swam into a mine: the mine goes off, and once ENEMY_SHARK_MINE_HITS of them have
+            # hit it the shark is gone, the player scores for luring it there,
             # and a new one appears after a while
             if self.level.mine_touching(enemy):
-                enemy.remove_from_sprite_lists()
-                self.shark.add_score(ENEMY_SHARK_KILL_SCORE)
-                self.enemy_respawn_time = ENEMY_SHARK_RESPAWN_TIME
-                continue
+                enemy.mine_hits += 1
+                if enemy.mine_hits >= ENEMY_SHARK_MINE_HITS:
+                    enemy.remove_from_sprite_lists()
+                    self.shark.add_score(ENEMY_SHARK_KILL_SCORE)
+                    self.enemy_respawn_time = ENEMY_SHARK_RESPAWN_TIME
+                    continue
             self.relocate_enemy(enemy)
             enemy.resolve_contact(self.shark, delta_time)
 
@@ -350,8 +354,11 @@ class GameView(arcade.View):
 
         for fish in self.fish_list:               # update every fish
             fish.update(delta_time, self.shark)
-            if self.level.keep_out_of_rock(fish):  # undo any move into rock
+            hit_rock = self.level.keep_out_of_rock(fish)   # undo any move into rock
+            if hit_rock:
                 fish.hit_rock()                    # and swim somewhere else
+            # wedged in a corner: back out and turn around, like the sharks
+            fish.check_if_stuck(delta_time, hit_rock)
 
         # once enough fish are eaten, a new school swims in to replace them
         if len(self.fish_list) < RESPAWN_BELOW:
