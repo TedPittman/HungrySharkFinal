@@ -13,7 +13,7 @@ import arcade
 from fish import Fish
 
 SCHOOL_SIZE = 5             # fish in each school
-RESPAWN_BELOW = 46          # spawn a new school when fewer fish than this are left
+RESPAWN_BELOW = 61          # spawn a new school when fewer fish than this are left
 SHARK_SAFE_DISTANCE = 750   # new schools only spawn in boxes at least this far from the shark
 
 
