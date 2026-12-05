@@ -28,7 +28,7 @@ from constants import (BACKGROUND_COLOR, CAMERA_SMOOTHING, FOAM_COLOR, GRAVITY, 
                        WORLD_WIDTH)
 
 from shark import Shark
-from fish_spawning import FISH_COUNT, new_fish, spawn_fish
+from fish_spawning import RESPAWN_BELOW, spawn_fish, spawn_school
 from seagulls import Flock
 from enemies import EnemyShark
 from hud import Hud
@@ -107,8 +107,8 @@ class GameView(arcade.View):
 
         self.hud = Hud(self.shark)          # Create instance game HUD class
 
-        # fish at random points inside the map's fish_spawn area
-        self.fish_list = spawn_fish(self.level, self.shark)
+        # a school of fish in each of the map's fish_schools boxes
+        self.fish_list = spawn_fish(self.level)
 
         # seagulls flying over the water, for the shark to catch by jumping
         self.seagulls = Flock(self.level)
@@ -239,9 +239,9 @@ class GameView(arcade.View):
             if self.level.keep_out_of_rock(fish):  # undo any move into rock
                 fish.hit_rock()                    # and swim somewhere else
 
-        # replace eaten fish so there are always FISH_COUNT in the ocean
-        while len(self.fish_list) < FISH_COUNT:
-            self.fish_list.append(new_fish(self.level, self.shark))
+        # once enough fish are eaten, a new school swims in to replace them
+        if len(self.fish_list) < RESPAWN_BELOW:
+            self.fish_list.extend(spawn_school(self.level, self.shark))
 
         self.seagulls.update(delta_time, self.view_bounds())
 

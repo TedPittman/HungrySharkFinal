@@ -13,6 +13,7 @@ Game reads these layers by name:
                 damage              health lost per second inside the vent
                 bubbles_per_second  how thick the bubble column is
     spawns  spawn points, one named "shark_start"
+    fish_schools  rectangles where schools of fish appear (see fish_spawning.py)
     sky     one rectangle named "sky": its bottom edge is the water's surface (where the
             waves roll) and its top is the top of the world (see sky_from_map below)
     clouds  cloud pictures from the "sky" tileset. They drift right and come back around.
@@ -175,6 +176,9 @@ class Level:
         # potential enemy spawn points
         self.enemy_spawns = [obj.shape for obj in objects.get("enemy_spawns", [])
                              if obj.name and obj.name.startswith("spawn")]
+
+        # rectangles a school of fish can spawn inside
+        self.school_boxes = [bounding_box(obj.shape) for obj in objects.get("fish_schools", [])]
 
         # clouds and seagulls are pictures placed in the map, which also come in as sprites
         # (the seagull sprites are where each seagull starts, see seagulls.py)

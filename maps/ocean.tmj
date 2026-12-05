@@ -4,6 +4,129 @@
  "infinite":false,
  "layers":[
         {
+         "color":"#55ff7f",
+         "draworder":"topdown",
+         "id":11,
+         "name":"fish_schools",
+         "objects":[
+                {
+                 "height":250,
+                 "id":201,
+                 "name":"school1",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":860,
+                 "y":855
+                },
+                {
+                 "height":250,
+                 "id":202,
+                 "name":"school2",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":2540,
+                 "y":815
+                },
+                {
+                 "height":250,
+                 "id":203,
+                 "name":"school3",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":2580,
+                 "y":2135
+                },
+                {
+                 "height":250,
+                 "id":204,
+                 "name":"school4",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":3500,
+                 "y":815
+                },
+                {
+                 "height":250,
+                 "id":205,
+                 "name":"school5",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":4060,
+                 "y":1575
+                },
+                {
+                 "height":250,
+                 "id":206,
+                 "name":"school6",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":4620,
+                 "y":815
+                },
+                {
+                 "height":250,
+                 "id":207,
+                 "name":"school7",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":5140,
+                 "y":2295
+                },
+                {
+                 "height":250,
+                 "id":208,
+                 "name":"school8",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":5580,
+                 "y":855
+                },
+                {
+                 "height":250,
+                 "id":209,
+                 "name":"school9",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":6460,
+                 "y":1095
+                },
+                {
+                 "height":250,
+                 "id":210,
+                 "name":"school10",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":400,
+                 "x":7260,
+                 "y":775
+                }
+            ],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
          "draworder":"topdown",
          "id":8,
          "name":"enemy_spawns",
@@ -3684,8 +3807,8 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":11,
- "nextobjectid":201,
+ "nextlayerid":12,
+ "nextobjectid":211,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
