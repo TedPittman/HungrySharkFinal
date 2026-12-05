@@ -16,8 +16,8 @@ import arcade.gui
 
 from tail_animation import make_swim_frames
 from constants import (BACKGROUND_COLOR, BUTTON_SPACING, BUTTON_WIDTH, HIGHLIGHT_COLOR, IMAGES,
-                       LEADERBOARD_SIZE, NAME_MAX_LENGTH, OVERLAY_COLOR, PANEL_COLOR,
-                       PIXELS_PER_METER, SCREEN_HEIGHT, SCREEN_WIDTH, SHARK_IMAGE,
+                       LEADERBOARD_SIZE, MENU_THEME_FILE, NAME_MAX_LENGTH, OVERLAY_COLOR,
+                       PANEL_COLOR, PIXELS_PER_METER, SCREEN_HEIGHT, SCREEN_WIDTH, SHARK_IMAGE,
                        SHARK_IMAGE_FACES_LEFT, SHARK_TAIL_BEATS_IDLE, TEXT_COLOR, TITLE_COLOR)
 
 CENTER_X = SCREEN_WIDTH / 2
@@ -26,6 +26,7 @@ ENTER_KEYS = {arcade.key.ENTER, arcade.key.NUM_ENTER}
 # the normal button style with red text, for the Debug Mode button while debug mode is on
 DEBUG_ON_STYLE = {state: replace(style, font_color=arcade.color.RED)
                   for state, style in arcade.gui.UIFlatButton.DEFAULT_STYLE.items()}
+MENU_THEME = arcade.load_sound(str(MENU_THEME_FILE))
 
 
 def centered_text(text, y, color=TEXT_COLOR, size=14, bold=False):
@@ -80,6 +81,7 @@ class MenuView(Screen):
     """First screen: title, the shark, and Play / Leaderboard / Quit"""
     def __init__(self):
         super().__init__(buttons_bottom=60)
+        self.theme_player = None
         self.add_button("Play", self.window.start_game)
         self.add_button("Leaderboard", self.show_leaderboard)
         self.add_button("Quit", self.window.close)
@@ -105,6 +107,16 @@ class MenuView(Screen):
         frame = self.swim_frames[0]
         # centered at height 430, where the menu has had the shark since the Debug Mode button
         self.picture_area = arcade.XYWH(CENTER_X, 430, frame.width * scale, frame.height * scale)
+
+    def on_show_view(self):
+        super().on_show_view()
+        self.theme_player = arcade.play_sound(MENU_THEME, volume=0.5, loop=True)
+
+    def on_hide_view(self):
+        super().on_hide_view()
+        if self.theme_player is not None:
+            arcade.stop_sound(self.theme_player)
+            self.theme_player = None
 
     def show_leaderboard(self):
         """Start loading the scores and switch to the leaderboard screen"""

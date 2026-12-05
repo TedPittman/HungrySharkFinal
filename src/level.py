@@ -515,7 +515,7 @@ class Level:
         """
         for obj in arcade.check_for_collision_with_list(sprite, self.static_objects):
             if isinstance(obj, Mine):
-                obj.remove_from_sprite_lists()
+                obj.explode()
                 return obj
         return None
 
