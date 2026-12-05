@@ -9,6 +9,11 @@ import arcade
 
 # Folder that holds the PNG images
 IMAGES = Path(__file__).resolve().parent.parent / "images"
+SOUNDS = Path(__file__).resolve().parent.parent / "sounds"
+EATING_SOUND_FILE = SOUNDS / "freesound_community-eating-sound-effect-36186 (1).mp3"
+EXPLOSION_SOUND_FILE = SOUNDS / "universfield-cartoon-explosion-567193.mp3"
+WATER_SPLASH_SOUND_FILE = SOUNDS / "universfield-water-splash-229315.mp3"
+MENU_THEME_FILE = SOUNDS / "Theme Song By Lucas Eggers.mp3"
 
 # map made in Tiled: open this file in Tiled to edit caves, rocks, props, vents,
 # the sky and water line, clouds and seagulls (see level.py for its layers)
