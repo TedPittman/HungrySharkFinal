@@ -7,12 +7,13 @@ import arcade
 from constants import (STUCK_FRACTION, STUCK_TIME, IMAGES, FISH_1_IMAGE,
                        FISH_1_IMAGE_FACES_LEFT, FISH_LENGTH, FISH_IDLE_SPEED, FISH_FLEE_SPEED,
                        FISH_ACCELERATION, FISH_DECELERATION,
-                       FISH_TURN_RATE, FLOOR_Y, FISH_PATH, FISH_ESCAPE_RADIUS, FISH_FLEE_DISTANCE,
+                       FISH_TURN_RATE, FISH_PATH, FISH_ESCAPE_RADIUS, FISH_FLEE_DISTANCE,
                        FISH_FLEE_SPREAD, FISH_HEALTH_BONUS, FISH_SCORE, FISH_TAIL_BEATS_FLEE,
                        FISH_TAIL_BEATS_IDLE, FISH_TAIL_START, FISH_TAIL_TURN)
-from level import SURFACE_Y, WORLD_WIDTH   # the water line and width, from the map
-# fish steer and get unstuck from rock the same way as the shark
-from shark import Shark, angle_difference, move_along_heading, point_along_heading
+from level import SURFACE_Y   # the water line, from the map
+# fish steer, stay in the world and get unstuck from rock the same way as the shark
+from shark import (Shark, angle_difference, body_reach, keep_in_world, move_along_heading,
+                   point_along_heading)
 # and swim with the same kind of tail beat
 from tail_animation import beat_tail, make_swim_frames, swim_frame
 
@@ -178,29 +179,19 @@ class Fish(arcade.Sprite):
         self.fleeing = True
 
     def _keep_in_bounds(self):
-        """Push the fish back inside the world if it swam past an edge"""
-        half = self.LENGTH / 2  # distance from the fish's center to its nose or tail
-
-        # Left and right edges: keep the whole body on the map
-        self.center_x = max(half, min(WORLD_WIDTH - half, self.center_x))
-
-        # how far the body reaches above and below its center
-        # pointing straight up or down the nose or tail sticks out a full half length
-        reach = max(abs(math.sin(self.heading)) * half, self.LENGTH * 0.2)
-
+        """Push the fish back inside the world: below the surface and above the sand"""
         # Water surface: fish can't leave the water so push it back
         # down if any part of it pokes up into the sky, and aim it lower
-        highest_point = self.center_y + reach
+        highest_point = self.center_y + body_reach(self.heading, self.LENGTH)
         if highest_point > SURFACE_Y:
             self.center_y -= highest_point - SURFACE_Y
             self.path_y -= 100
 
-        # Sea floor: lift the fish straight up if any part of it dips into the sand, and aim
-        # it higher. In both cases the heading is untouched so the fish skims
-        # along the edge and steering away still works
-        lowest_point = self.center_y - reach
-        if lowest_point < FLOOR_Y:
-            self.center_y += FLOOR_Y - lowest_point
+        # world's sides and the sea floor, the same as the sharks
+        # if it got lifted off the sand, aim it higher
+        old_y = self.center_y
+        keep_in_world(self, self.LENGTH)
+        if self.center_y > old_y:
             self.path_y += 100
 
     def hit_rock(self):

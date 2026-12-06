@@ -78,7 +78,8 @@ The map, west to east: a beach and pier with seagrass shallows, the cave, the st
 the reef, the volcano, the grotto (now a tunnel under a headland), a shipwreck and the outer
 reef wall. Under the sea floor is the abyss, a small cave system: a shaft down from the
 cave floor and one from the reef, a narrow tunnel, a pocket, a chamber, and an updraft
-shaft beside the east boulder that blows the shark back up (boost to swim down it).
+shaft beside the east boulder that blows the shark back up, a quick way out (it's too strong
+to swim down, even boosting).
 
 Layers:
 

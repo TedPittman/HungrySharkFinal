@@ -57,6 +57,29 @@ def rock_has_stuck(sprite, delta_time, hit_rock):
     return True
 
 
+def body_reach(heading, length):
+    """
+    how far a body this long reaches above and below its center at this heading:
+    pointing straight up or down the nose or tail sticks out a full half length,
+    and while flat still reaches a fifth of its length (own thickness)
+    """
+    return max(abs(math.sin(heading)) * length / 2, length * 0.2)
+
+
+def keep_in_world(sprite, length):
+    """
+    push a sprite that steers by heading (the shark, a fish, an enemy) back inside the
+    world's left and right edges, and lift it straight up if any part of it dips into the
+    sand. The heading is untouched, so it skims along the sea floor and steering away still
+    works
+    """
+    half = length / 2   # distance from its center to its nose or tail
+    sprite.center_x = max(half, min(WORLD_WIDTH - half, sprite.center_x))
+    lowest_point = sprite.center_y - body_reach(sprite.heading, length)
+    if lowest_point < FLOOR_Y:
+        sprite.center_y += FLOOR_Y - lowest_point
+
+
 def move_along_heading(sprite, delta_time):
     """
     Move a sprite that steers by heading (the shark, a fish, an enemy) by its speed along its
@@ -162,7 +185,7 @@ class Shark(arcade.Sprite):
 
         # stats for the game over screen and the leaderboard database
         self.time_alive = 0.0               # seconds since the game started
-        self.distance_traveled = 0.0        # pixels swum
+        self.distance_traveled = 0.0        # pixels moved (added up in GameView.on_update)
         self.fish_eaten = 0
 
         # What the player is asking for this frame
@@ -285,13 +308,12 @@ class Shark(arcade.Sprite):
 
         # 5. move along the heading (tail first while backing out of a tight spot)
         move_along_heading(self, delta_time)
-        self.distance_traveled += self.speed * delta_time
         self.time_alive += delta_time
 
         # 6. stay inside the world and above the sand
         # (leaving or falling back into the water is checked once the move is final, see
         # cross_surface)
-        self._keep_in_bounds()
+        keep_in_world(self, SHARK_LENGTH)
 
         # 7. beat the tail: faster the faster the shark swims, never slower than the idle beat
         self.tail_beat = beat_tail(self.tail_beat, self.speed, SHARK_CRUISE_SPEED,
@@ -403,24 +425,6 @@ class Shark(arcade.Sprite):
             self.speed *= WATER_ENTRY_DAMPING   # hitting the water slows it down
         return crossing_speed
 
-    def _keep_in_bounds(self):
-        """Push the shark back inside the world if it swam past an edge"""
-        half = SHARK_LENGTH / 2  # distance from the shark's center to its nose or tail
-
-        # Left and right edges: keep the whole body on the map
-        self.center_x = max(half, min(WORLD_WIDTH - half, self.center_x))
-
-        # how far the body reaches above and below its center
-        # pointing straight up or down the nose or tail sticks out a full half length
-        reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
-
-        # Sea floor: lift the shark straight up if any part of it dips into the sand
-        # the heading is untouched so the shark skims
-        # along the edge and steering away still works
-        lowest_point = self.center_y - reach
-        if lowest_point < FLOOR_Y:
-            self.center_y += FLOOR_Y - lowest_point
-
     def face_heading(self):
         """Pick the right picture and rotate it to match the heading
         (public because the level calls it after undoing a turn into rock)
@@ -431,11 +435,10 @@ class Shark(arcade.Sprite):
 
     def get_depth(self):
         """How far below the water surface the shark is, in meters"""
-        half = SHARK_LENGTH / 2
-        reach = max(abs(math.sin(self.heading)) * half, SHARK_LENGTH * 0.2)
-        # subtracting reach so depth is measured from top of shark
+        # measured from the top of the shark, so subtract how far it reaches above its center
         # never below 0: out of the water in a jump the depth is just 0
-        return max(0.0, (SURFACE_Y - self.center_y - reach) / PIXELS_PER_METER)
+        top = self.center_y + body_reach(self.heading, SHARK_LENGTH)
+        return max(0.0, (SURFACE_Y - top) / PIXELS_PER_METER)
 
     def draw_eat_hit_box(self):
         """Eating hitbox for debugging"""

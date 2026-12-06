@@ -1,7 +1,8 @@
 """
 Hungry Shark
 
-shark swimming above the sea floor
+Swim around the ocean eating fish and seagulls to stay alive as long as you can, while
+the enemy shark hunts you and mines wait in the deep
 
 Run with uv run src/main.py or python src/main.py
 
@@ -155,8 +156,6 @@ class GameView(arcade.View):
         self.level.fill_vents(self.bubbles)   # each vent's column of bubbles, there from the start
         self.splashes = []   # bursts of spray where the shark broke the surface (see splash)
         self.eating_effects = []
-
-        self.debugging = self.window.debugging
 
     def is_off_screen(self, sprite, margin=ENEMY_SHARK_OFFSCREEN_MARGIN):
         """True if the sprite is out of view, by at least margin pixels"""
@@ -371,8 +370,12 @@ class GameView(arcade.View):
 
         self.update_enemies(delta_time)
 
+        # an enemy bite knocks the shark back, which mustn't push it into rock either
         self.level.keep_out_of_rock(self.shark)
+        # the shark's move for this frame is final now
         self.shark.record_trail()                 # the trail enemy sharks follow around corners
+        # how far it really got (not its speed, which stays up while it's pushing into rock)
+        self.shark.distance_traveled += math.dist(self.shark.previous[:2], self.shark.position)
 
         self.follow_shark(delta_time)             # move the camera after it
         # a few bubbles off the shark's tail while it swims, a few more while it boosts
@@ -481,7 +484,7 @@ class GameView(arcade.View):
         for effect in self.eating_effects:
             effect.draw()          # bursts where the shark ate something, over its mouth
 
-        if self.debugging:
+        if self.window.debugging:
             self.show_hit_boxes_and_path_lines()
 
         # HUD drawn last with the fixed camera so it sits on top of
@@ -549,6 +552,8 @@ class SharkWindow(arcade.Window):
         # saved scores used by the game over and leaderboard screens
         self.leaderboard = Leaderboard()
 
+        # debug mode, switched on and off by the main menu's Debug Mode button: the game
+        # draws hit boxes and paths, and turns off hunger, vent burns and boost drain
         self.debugging = False
 
     def clear(self, color=None, color_normalized=None, viewport=None):
@@ -568,8 +573,8 @@ class SharkWindow(arcade.Window):
     def fit_camera(self, camera):
         """
         Make the camera show a SCREEN_WIDTH x SCREEN_HEIGHT area scaled up to fill the window:
-        the game is laid out for that size so it looks the same at any window size
-        only bigger screens call this again whenever the window changes size
+        the game is laid out for that size, so it looks the same at any window size, just
+        bigger. Every screen calls this again whenever the window changes size
         """
         # projection: how much the camera shows (in game pixels)
         camera.projection = arcade.XYWH(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)

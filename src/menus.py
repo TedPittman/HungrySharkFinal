@@ -109,7 +109,7 @@ class MenuView(Screen):
         # so the box theyre drawn in is bigger than the shark by that margin
         scale = 420 / picture.width
         frame = self.swim_frames[0]
-        # centered at height 430, where the menu has had the shark since the Debug Mode button
+        # centered at height 430, between the title and the buttons
         self.picture_area = arcade.XYWH(CENTER_X, 430, frame.width * scale, frame.height * scale)
 
     def on_show_view(self):
@@ -278,13 +278,21 @@ def play_time(seconds):
 
 def row_texts(cells, columns, y, color, header=False):
     """
-    pyacrade Text object for each cell of one table row at height y (header=True: smaller and bold)
+    arcade Text object for each cell of one table row at height y (header=True: smaller and bold)
     columns: (x, anchor) for each cell
     anchor "left" starts the text at x, "right" ends it there
     """
     return [arcade.Text(str(cell), x, y, color, 14 if header else 16, bold=header,
                         anchor_x=anchor, anchor_y="center")
             for cell, (x, anchor) in zip(cells, columns)]
+
+
+def shorten(text, width):
+    """text cut short with "..." if it's wider than width pixels in a table row"""
+    measure = arcade.Text(text, 0, 0, font_size=16)   # the size row_texts uses
+    while measure.content_width > width and len(measure.text) > 1:
+        measure.text = measure.text[:-2] + "…"   # drop a letter (and old "...")
+    return measure.text
 
 
 def game_cells(game):
@@ -298,12 +306,14 @@ ROW_HEIGHT = 36   # pixels from one table row to the next
 # rank, name, then the player's best game
 # (score, time, fish, distance), then all their games (how many, and time, fish and distance
 # added up)
-# uses similar x positions as previous commit
 LEADERBOARD_COLUMNS = [(CENTER_X - 525, "right"), (CENTER_X - 505, "left"),
                        (CENTER_X - 235, "right"), (CENTER_X - 135, "right"),
                        (CENTER_X - 60, "right"), (CENTER_X + 70, "right"),
                        (CENTER_X + 195, "right"), (CENTER_X + 300, "right"),
                        (CENTER_X + 375, "right"), (CENTER_X + 520, "right")]
+# widest a name can be in the leaderboard (longer ones are cut short with "...") so a name of
+# NAME_MAX_LENGTH wide still leaves room for the score
+NAME_COLUMN_WIDTH = 190
 
 # the player screen's columns, (x, anchor) for each: the game's place in their list, score,
 # time survived, fish eaten and distance swum
@@ -352,7 +362,8 @@ class LeaderboardView(Screen):
         for rank, player in enumerate(self.request.players, start=1):
             y = header_y - rank * ROW_HEIGHT
             color = HIGHLIGHT_COLOR if player.name == self.highlight else TITLE_COLOR
-            cells = [rank, player.name, *game_cells(player.best), len(player.games),
+            cells = [rank, shorten(player.name, NAME_COLUMN_WIDTH), *game_cells(player.best),
+                     len(player.games),
                      play_time(player.total("time")), player.total("fish"),
                      f"{player.total('distance'):,} m"]
             table += row_texts(cells, LEADERBOARD_COLUMNS, y, color)

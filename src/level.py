@@ -151,7 +151,7 @@ class Triangle:
         # for each edge, the cross product of the edge with the line from the edge's start to
         # the point is positive when the point is on its left and negative on its right
         # this runs thousands of times a frame and is quicker than a general polygon test
-        # like the old point_in_rect or is_point_in_polygon, which checks every edge of the polygon
+        # like arcade's is_point_in_polygon, which checks every edge of the polygon
         (x1, y1), (x2, y2), (x3, y3) = self.corners
         side1 = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
         side2 = (x3 - x2) * (y - y2) - (y3 - y2) * (x - x2)

@@ -74,17 +74,21 @@ class Hud:
         # Draw the game clock
         self.game_clock.draw()
 
-    def draw_speed_gauge(self):
-        """A bar in the top-left corner that fills up as the shark speeds up"""
+    @staticmethod
+    def draw_panel(gauge_bottom, width):
+        """
+        See-through panel behind a gauge, so it's readable over the sky or water
+        gauge_bottom is how far down from the top of the screen its bottom edge is
+        Returns its bottom edge in screen pixels
+        """
+        bottom = SCREEN_HEIGHT - gauge_bottom
+        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, PANEL_LEFT + width, bottom,
+                                          bottom + PANEL_HEIGHT, PANEL_COLOR)
+        return bottom
 
-        # See-through panel behind the gauge, so it's readable over the sky or water
-        panel_right = PANEL_LEFT + PANEL_WIDTH
-        panel_bottom = SCREEN_HEIGHT - SPEED_GAUGE_BOTTOM
-        panel_top = panel_bottom + PANEL_HEIGHT
-
-        # Draw backing panel
-        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top,
-                                          PANEL_COLOR)
+    def draw_bar(self, gauge_bottom, fraction, color):
+        """A panel with a bar on it, filled fraction (0 to 1) of the way in color"""
+        panel_bottom = self.draw_panel(gauge_bottom, PANEL_WIDTH)
 
         # bar centered vertically in the panel
         bar_bottom = panel_bottom + (PANEL_HEIGHT - BAR_HEIGHT) / 2
@@ -93,80 +97,40 @@ class Hud:
         # faint track showing the bar's full length
         arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top,
                                           BAR_COLOR)
-
-        # How full the bar is:
-        # 0 when still, 1 at top boost speed
-        fraction = min(1.0, self.shark.speed / BOOST_SPEED)
         if fraction > 0:   # zero width rectangle has nothing to be drawn
-            # Orange while boosting and blue otherwise
-            color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
             arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction,
                                               bar_bottom, bar_top, color)
 
-        # Speed tracker is a text representation of the shark's speed
-        # Update the speed tracker to reflect the shark's current speed
-        self.speed_tracker.text = str(int(self.shark.speed / PIXELS_PER_METER)) + " m/s"
+    def draw_speed_gauge(self):
+        """A bar in the top-left corner that fills up as the shark speeds up"""
+        # empty when still, full at top boost speed, orange while boosting and blue otherwise
+        fraction = min(1.0, self.shark.speed / BOOST_SPEED)
+        color = BOOST_COLOR if self.shark.boosting else SPEED_COLOR
+        self.draw_bar(SPEED_GAUGE_BOTTOM, fraction, color)
 
-        # draw the speed in m/s
+        # the speed in m/s written over the bar
+        self.speed_tracker.text = f"{int(self.shark.speed / PIXELS_PER_METER)} m/s"
         self.speed_tracker.draw()
-
-        # Draw the Speed icon
         arcade.draw_texture_rect(self.speed_icon, SPEED_ICON_IMAGE_BOUNDS)
 
     def draw_depth_gauge(self):
         """Displays the shark's depth in meters"""
-
-        # See-through panel behind the gauge, so it's readable over the sky or water
-        panel_right = PANEL_LEFT + SMALL_PANEL_WIDTH
-        panel_bottom = SCREEN_HEIGHT - DEPTH_GAUGE_BOTTOM
-        panel_top = panel_bottom + PANEL_HEIGHT
-
-        # Draw backing panel
-        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top,
-                                          PANEL_COLOR)
-
-        # Update the depth label
-        self.depth_label.text = str(int(self.shark.get_depth())) + " m"
-
-        # Display the depth
+        self.draw_panel(DEPTH_GAUGE_BOTTOM, SMALL_PANEL_WIDTH)
+        self.depth_label.text = f"{int(self.shark.get_depth())} m"
         self.depth_label.draw()
-
-        # Draw the Depth icon
         arcade.draw_texture_rect(self.depth_icon, DEPTH_ICON_IMAGE_BOUNDS)
 
     def draw_health_gauge(self):
         """A bar in the top-left corner that visualizes how much health the shark has"""
-
-        # See-through panel behind the gauge so it's readable over the sky or water
-        panel_right = PANEL_LEFT + PANEL_WIDTH
-        panel_bottom = SCREEN_HEIGHT - HEALTH_GAUGE_BOTTOM
-        panel_top = panel_bottom + PANEL_HEIGHT
-
-        # Draw backing panel
-        arcade.draw_lrbt_rectangle_filled(PANEL_LEFT, panel_right, panel_bottom, panel_top,
-                                          PANEL_COLOR)
-
-        # bar centered vertically in the panel
-        bar_bottom = panel_bottom + (PANEL_HEIGHT - BAR_HEIGHT) / 2
-        bar_top = bar_bottom + BAR_HEIGHT
-
-        # faint track showing the bar's full length
-        arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH, bar_bottom, bar_top,
-                                          BAR_COLOR)
-
-        # How full the bar is:
-        # 0 when dead (game ends), 1 at max health
-        # Kept between 0 and 1: health can dip below 0 on the frame the shark dies,
+        # empty when dead (game ends), full at max health
+        # never below 0: health can dip below 0 on the frame the shark dies,
         # and a rectangle with negative width would crash
-        fraction = max(0.0, min(1.0, self.shark.health / MAX_HEALTH))
-        if fraction > 0:
-            arcade.draw_lrbt_rectangle_filled(BAR_LEFT, BAR_LEFT + BAR_WIDTH * fraction,
-                                              bar_bottom, bar_top, self.health_bar_color(fraction))
-
-        # Draw the Health icon
+        fraction = max(0.0, self.shark.health / MAX_HEALTH)
+        self.draw_bar(HEALTH_GAUGE_BOTTOM, fraction, self.health_bar_color(fraction))
         arcade.draw_texture_rect(self.health_icon, HEALTH_ICON_IMAGE_BOUNDS)
 
-    def health_bar_color(self, fraction):
+    @staticmethod
+    def health_bar_color(fraction):
         """Using the fraction of sharks health, changes the health bar color"""
         if fraction > 0.5:      # Full green, add red
             red = int(255 * (1 - fraction) * 2)

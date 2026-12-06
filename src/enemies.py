@@ -5,10 +5,11 @@ Enemy sharks that patrol the map and chase the player's shark
 import math
 import arcade
 
-from shark import Shark, angle_difference, move_along_heading, point_along_heading
+from shark import (Shark, angle_difference, keep_in_world, move_along_heading,
+                   point_along_heading)
 from tail_animation import beat_tail, make_swim_frames, swim_frame
 
-from constants import (BACK_OUT_GIVE_UP, BACK_OUT_TIME, ENEMY_SHARK_ACCELERATION,
+from constants import (BACK_OUT_GIVE_UP, ENEMY_SHARK_ACCELERATION,
                        ENEMY_SHARK_ATTACK_COOLDOWN, ENEMY_SHARK_BITE_RECOIL,
                        ENEMY_SHARK_CORNER_SLOWDOWN, ENEMY_SHARK_CRUISE_SPEED, ENEMY_SHARK_DAMAGE,
                        ENEMY_SHARK_DECELERATION, ENEMY_SHARK_HALF_WIDTH,
@@ -20,9 +21,8 @@ from constants import (BACK_OUT_GIVE_UP, BACK_OUT_TIME, ENEMY_SHARK_ACCELERATION
                        ENEMY_SHARK_PUSH_SPEED, ENEMY_SHARK_RETARGET_TIME,
                        ENEMY_SHARK_RETURN_SPEED, ENEMY_SHARK_SIGHT_STEP,
                        ENEMY_SHARK_TRAIL_SPACING, ENEMY_SHARK_TURN_RATE,
-                       ENEMY_SHARK_WAYPOINT_RADIUS, FLOOR_Y, IMAGES, SHARK_IMAGE,
+                       ENEMY_SHARK_WAYPOINT_RADIUS, IMAGES, SHARK_IMAGE,
                        SHARK_IMAGE_FACES_LEFT, SHARK_TAIL_BEATS_CRUISE, SHARK_TAIL_BEATS_IDLE)
-from level import WORLD_WIDTH
 
 # enemy shark states
 PATROL = "patrol"   # swimming around its route
@@ -334,25 +334,31 @@ class EnemyShark(arcade.Sprite):
     # pylint: disable-next=arguments-differ
     def update(self, delta_time, player):
         """
-        Move one frame, delta_time is seconds since last frame: flying through the air if it
-        jumped, backing out of rock if stuck, otherwise swimming at whatever choose_target picks
+        Move one frame, delta_time is seconds since last frame. Backing out of rock and
+        flying through the air work the same as for the player's shark (Shark.update);
+        otherwise it swims at whatever choose_target picks
         """
         self.previous = (self.center_x, self.center_y, self.heading, self.facing_left)
-        if self.airborne:
-            self.fly(delta_time)
-        elif self.escape_time is not None:
-            self.back_out(delta_time)
+        # the player's shark's own rules, used on this shark (they start with _ but are
+        # shared on purpose)
+        # pylint: disable=protected-access
+        if self.escape_time is not None:
+            Shark._back_out(self, delta_time)   # stuck: back out tail first, then turn around
+        elif self.airborne:
+            Shark._fly(self, delta_time)        # out of the water: gravity bends it into an arc
         else:
             self.swim(delta_time, player)
-        self._keep_in_bounds()
+        # pylint: enable=protected-access
+        move_along_heading(self, delta_time)
+        keep_in_world(self, ENEMY_SHARK_LENGTH)
         # the tail beats faster the faster it swims
         self.tail_beat = beat_tail(self.tail_beat, self.speed, ENEMY_SHARK_CRUISE_SPEED,
                                    (SHARK_TAIL_BEATS_IDLE, SHARK_TAIL_BEATS_CRUISE), delta_time)
         self.face_heading()
 
     def swim(self, delta_time, player):
-        """Turn toward this frame's target (as fast as its turn rate allows), speed up or slow
-        down toward the target's speed, and move along the heading"""
+        """Turn toward this frame's target (as fast as its turn rate allows), and speed up or
+        slow down toward the target's speed"""
         target_x, target_y, target_speed = self.choose_target(player)
         target_angle = math.atan2(target_y - self.center_y, target_x - self.center_x)
         max_turn = ENEMY_SHARK_TURN_RATE * delta_time   # most it may turn this frame
@@ -365,35 +371,16 @@ class EnemyShark(arcade.Sprite):
         else:
             self.speed = max(target_speed, self.speed - ENEMY_SHARK_DECELERATION * delta_time)
 
-        self.center_x += math.cos(self.heading) * self.speed * delta_time
-        self.center_y += math.sin(self.heading) * self.speed * delta_time
-
-    def back_out(self, delta_time):
-        """Stuck: back out and turn around with the player's shark's own rule (Shark._back_out),
-        moving tail first until it turns, then nose first along the new heading"""
-        Shark._back_out(self, delta_time)   # pylint: disable=protected-access
-        move_along_heading(self, delta_time)
-
-    def fly(self, delta_time):
-        """
-        Out of the water: it can't steer and gravity bends its path into an arc, the same as
-        Shark._fly, and the nose follows the arc
-        """
-        Shark._fly(self, delta_time)   # pylint: disable=protected-access
-        self.center_x += math.cos(self.heading) * self.speed * delta_time
-        self.center_y += math.sin(self.heading) * self.speed * delta_time
-
-
     def check_if_stuck(self, delta_time, hit_rock):
         """
         Notice when rock has the shark stuck and start backing it out, with the player's
         shark's own rule (Shark.check_if_stuck)
         Returns True if it backed out but couldn't turn around within BACK_OUT_GIVE_UP
-        (Shark's version doesn't say, so that's worked out here)
+        (Shark's version doesn't say, so that's worked out here: level undid this
+        frame's turn, so the heading is still last frame's)
         """
-        turned = self.heading != self.previous[2]
         gave_up = (self.escape_time is not None and self.escape_time > BACK_OUT_GIVE_UP
-                   and not (self.escape_time >= BACK_OUT_TIME and turned))
+                   and self.heading == self.previous[2])
         Shark.check_if_stuck(self, delta_time, hit_rock)
         return gave_up
 
@@ -432,19 +419,6 @@ class EnemyShark(arcade.Sprite):
 
         corner_x, corner_y = self.route[self.next_corner]
         return corner_x, corner_y, ENEMY_SHARK_PATROL_SPEED
-
-    def _keep_in_bounds(self):
-        """Push the shark back inside the world if it swam past the sides or the sea floor
-        (not the surface: enemy sharks leap out of the water like the player's shark)
-        Logic taken from shark.py"""
-        half = ENEMY_SHARK_LENGTH / 2
-        self.center_x = max(half, min(WORLD_WIDTH - half, self.center_x))
-
-        reach = max(abs(math.sin(self.heading)) * half, ENEMY_SHARK_LENGTH * 0.2)
-
-        lowest_point = self.center_y - reach
-        if lowest_point < FLOOR_Y:
-            self.center_y += FLOOR_Y - lowest_point
 
     def face_heading(self):
         """Pick the swim frame for how far through its tail beat it is, facing the right way,
