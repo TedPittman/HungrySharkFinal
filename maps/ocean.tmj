@@ -13,25 +13,26 @@
                  "height":200,
                  "id":348,
                  "name":"anglerfish1",
+                 "opacity":1,
                  "rotation":0,
                  "type":"",
                  "visible":true,
                  "width":300,
                  "x":6600,
                  "y":3876
-                },
+                }, 
                 {
                  "height":200,
                  "id":349,
                  "name":"anglerfish2",
+                 "opacity":1,
                  "rotation":0,
                  "type":"",
                  "visible":true,
                  "width":300,
                  "x":7120,
                  "y":3996
-                }
-            ],
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -90,7 +91,7 @@
                  "visible":true,
                  "width":400,
                  "x":6680,
-                 "y":4130
+                 "y":3950
                 }, 
                 {
                  "height":250,
@@ -177,7 +178,7 @@
                  "y":810
                 }, 
                 {
-                 "height":250,
+                 "height":200,
                  "id":339,
                  "name":"school12",
                  "opacity":1,
@@ -185,8 +186,8 @@
                  "type":"",
                  "visible":true,
                  "width":400,
-                 "x":8900,
-                 "y":890
+                 "x":2400,
+                 "y":2240
                 }, 
                 {
                  "height":250,
@@ -199,6 +200,18 @@
                  "width":400,
                  "x":5580,
                  "y":1810
+                }, 
+                {
+                 "height":140,
+                 "id":373,
+                 "name":"school14",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":200,
+                 "x":13860,
+                 "y":2760
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -558,6 +571,64 @@
                  "width":0,
                  "x":3539.62399928038,
                  "y":1483.31384366286
+                }, 
+                {
+                 "height":0,
+                 "id":371,
+                 "name":"barrier wreck broken end",
+                 "opacity":1,
+                 "polygon":[
+                        {
+                         "x":0,
+                         "y":0
+                        }, 
+                        {
+                         "x":16,
+                         "y":0
+                        }, 
+                        {
+                         "x":44,
+                         "y":-164
+                        }, 
+                        {
+                         "x":28,
+                         "y":-164
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":13744,
+                 "y":2902
+                }, 
+                {
+                 "height":0,
+                 "id":372,
+                 "name":"barrier wreck prow",
+                 "opacity":1,
+                 "polygon":[
+                        {
+                         "x":0,
+                         "y":0
+                        }, 
+                        {
+                         "x":16,
+                         "y":8
+                        }, 
+                        {
+                         "x":114,
+                         "y":-120
+                        }, 
+                        {
+                         "x":98,
+                         "y":-132
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":14110,
+                 "y":2852
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -598,7 +669,7 @@
          "name":"clouds",
          "objects":[
                 {
-                 "gid":140,
+                 "gid":8,
                  "height":190,
                  "id":57,
                  "name":"cloud",
@@ -617,7 +688,7 @@
                  "y":217
                 }, 
                 {
-                 "gid":135,
+                 "gid":3,
                  "height":194,
                  "id":58,
                  "name":"cloud",
@@ -636,7 +707,7 @@
                  "y":237
                 }, 
                 {
-                 "gid":140,
+                 "gid":8,
                  "height":167,
                  "id":59,
                  "name":"cloud",
@@ -655,7 +726,7 @@
                  "y":297
                 }, 
                 {
-                 "gid":133,
+                 "gid":1,
                  "height":203,
                  "id":60,
                  "name":"cloud",
@@ -674,7 +745,7 @@
                  "y":281
                 }, 
                 {
-                 "gid":135,
+                 "gid":3,
                  "height":121,
                  "id":61,
                  "name":"cloud",
@@ -693,7 +764,7 @@
                  "y":412
                 }, 
                 {
-                 "gid":136,
+                 "gid":4,
                  "height":149,
                  "id":62,
                  "name":"cloud",
@@ -712,7 +783,7 @@
                  "y":218
                 }, 
                 {
-                 "gid":140,
+                 "gid":8,
                  "height":143,
                  "id":63,
                  "name":"cloud",
@@ -731,7 +802,7 @@
                  "y":255
                 }, 
                 {
-                 "gid":133,
+                 "gid":1,
                  "height":127,
                  "id":64,
                  "name":"cloud",
@@ -750,7 +821,7 @@
                  "y":352
                 }, 
                 {
-                 "gid":134,
+                 "gid":2,
                  "height":175,
                  "id":65,
                  "name":"cloud",
@@ -769,7 +840,7 @@
                  "y":390
                 }, 
                 {
-                 "gid":133,
+                 "gid":1,
                  "height":127,
                  "id":66,
                  "name":"cloud",
@@ -788,7 +859,7 @@
                  "y":402
                 }, 
                 {
-                 "gid":137,
+                 "gid":5,
                  "height":216,
                  "id":67,
                  "name":"cloud",
@@ -807,7 +878,7 @@
                  "y":473
                 }, 
                 {
-                 "gid":133,
+                 "gid":1,
                  "height":152,
                  "id":68,
                  "name":"cloud",
@@ -826,7 +897,7 @@
                  "y":182
                 }, 
                 {
-                 "gid":134,
+                 "gid":2,
                  "height":150,
                  "id":75,
                  "name":"cloud",
@@ -845,7 +916,7 @@
                  "y":375
                 }, 
                 {
-                 "gid":139,
+                 "gid":7,
                  "height":118,
                  "id":76,
                  "name":"cloud",
@@ -864,7 +935,7 @@
                  "y":159
                 }, 
                 {
-                 "gid":141,
+                 "gid":9,
                  "height":167,
                  "id":77,
                  "name":"cloud",
@@ -883,7 +954,7 @@
                  "y":354
                 }, 
                 {
-                 "gid":136,
+                 "gid":4,
                  "height":124,
                  "id":78,
                  "name":"cloud",
@@ -902,7 +973,7 @@
                  "y":172
                 }, 
                 {
-                 "gid":137,
+                 "gid":5,
                  "height":162,
                  "id":79,
                  "name":"cloud",
@@ -921,7 +992,7 @@
                  "y":211
                 }, 
                 {
-                 "gid":135,
+                 "gid":3,
                  "height":194,
                  "id":80,
                  "name":"cloud",
@@ -940,7 +1011,7 @@
                  "y":337
                 }, 
                 {
-                 "gid":140,
+                 "gid":8,
                  "height":190,
                  "id":300,
                  "name":"cloud",
@@ -959,7 +1030,7 @@
                  "y":217
                 }, 
                 {
-                 "gid":135,
+                 "gid":3,
                  "height":194,
                  "id":301,
                  "name":"cloud",
@@ -978,7 +1049,7 @@
                  "y":237
                 }, 
                 {
-                 "gid":140,
+                 "gid":8,
                  "height":167,
                  "id":302,
                  "name":"cloud",
@@ -997,7 +1068,7 @@
                  "y":297
                 }, 
                 {
-                 "gid":134,
+                 "gid":2,
                  "height":150,
                  "id":303,
                  "name":"cloud",
@@ -1016,7 +1087,7 @@
                  "y":375
                 }, 
                 {
-                 "gid":139,
+                 "gid":7,
                  "height":118,
                  "id":304,
                  "name":"cloud",
@@ -1035,7 +1106,7 @@
                  "y":159
                 }, 
                 {
-                 "gid":136,
+                 "gid":4,
                  "height":149,
                  "id":305,
                  "name":"cloud",
@@ -1054,7 +1125,7 @@
                  "y":218
                 }, 
                 {
-                 "gid":140,
+                 "gid":8,
                  "height":143,
                  "id":306,
                  "name":"cloud",
@@ -1073,7 +1144,7 @@
                  "y":255
                 }, 
                 {
-                 "gid":133,
+                 "gid":1,
                  "height":127,
                  "id":307,
                  "name":"cloud",
@@ -1092,7 +1163,7 @@
                  "y":352
                 }, 
                 {
-                 "gid":134,
+                 "gid":2,
                  "height":175,
                  "id":308,
                  "name":"cloud",
@@ -1111,7 +1182,7 @@
                  "y":390
                 }, 
                 {
-                 "gid":133,
+                 "gid":1,
                  "height":127,
                  "id":309,
                  "name":"cloud",
@@ -1130,7 +1201,7 @@
                  "y":402
                 }, 
                 {
-                 "gid":141,
+                 "gid":9,
                  "height":167,
                  "id":310,
                  "name":"cloud",
@@ -1149,7 +1220,7 @@
                  "y":354
                 }, 
                 {
-                 "gid":136,
+                 "gid":4,
                  "height":124,
                  "id":311,
                  "name":"cloud",
@@ -1168,7 +1239,7 @@
                  "y":172
                 }, 
                 {
-                 "gid":137,
+                 "gid":5,
                  "height":162,
                  "id":312,
                  "name":"cloud",
@@ -2918,11 +2989,11 @@
                         }, 
                         {
                          "x":20,
-                         "y":74
+                         "y":46
                         }, 
                         {
                          "x":0,
-                         "y":74
+                         "y":40
                         }],
                  "properties":[
                         {
@@ -2953,11 +3024,11 @@
                         }, 
                         {
                          "x":20,
-                         "y":144
+                         "y":115
                         }, 
                         {
                          "x":0,
-                         "y":144
+                         "y":110
                         }],
                  "properties":[
                         {
@@ -2988,11 +3059,11 @@
                         }, 
                         {
                          "x":20,
-                         "y":226
+                         "y":199
                         }, 
                         {
                          "x":0,
-                         "y":226
+                         "y":190
                         }],
                  "properties":[
                         {
@@ -3023,11 +3094,11 @@
                         }, 
                         {
                          "x":20,
-                         "y":230
+                         "y":308
                         }, 
                         {
                          "x":0,
-                         "y":230
+                         "y":300
                         }],
                  "properties":[
                         {
@@ -3058,11 +3129,11 @@
                         }, 
                         {
                          "x":20,
-                         "y":230
+                         "y":406
                         }, 
                         {
                          "x":0,
-                         "y":230
+                         "y":400
                         }],
                  "properties":[
                         {
@@ -3093,11 +3164,11 @@
                         }, 
                         {
                          "x":20,
-                         "y":230
+                         "y":450
                         }, 
                         {
                          "x":0,
-                         "y":230
+                         "y":444
                         }],
                  "properties":[
                         {
@@ -3377,7 +3448,7 @@
                 {
                  "height":0,
                  "id":217,
-                 "name":"wreck bow",
+                 "name":"wreck bow deck",
                  "opacity":1,
                  "polygon":[
                         {
@@ -3385,44 +3456,40 @@
                          "y":0
                         }, 
                         {
-                         "x":-40,
-                         "y":-82
-                        }, 
-                        {
-                         "x":20,
-                         "y":-142
-                        }, 
-                        {
-                         "x":-20,
-                         "y":-202
-                        }, 
-                        {
                          "x":40,
-                         "y":-262
+                         "y":-45
                         }, 
                         {
                          "x":280,
-                         "y":-342
+                         "y":-125
                         }, 
                         {
                          "x":480,
-                         "y":-442
+                         "y":-225
                         }, 
                         {
                          "x":530,
-                         "y":-402
+                         "y":-185
                         }, 
                         {
                          "x":460,
-                         "y":-262
+                         "y":-45
                         }, 
                         {
-                         "x":330,
-                         "y":-102
+                         "x":435,
+                         "y":-17
                         }, 
                         {
-                         "x":230,
-                         "y":0
+                         "x":380,
+                         "y":-120
+                        }, 
+                        {
+                         "x":280,
+                         "y":-87
+                        }, 
+                        {
+                         "x":55,
+                         "y":-7
                         }],
                  "properties":[
                         {
@@ -3435,7 +3502,7 @@
                  "visible":true,
                  "width":0,
                  "x":13780,
-                 "y":2962
+                 "y":2745
                 }, 
                 {
                  "height":0,
@@ -5013,6 +5080,213 @@
                  "width":0,
                  "x":7410,
                  "y":3690
+                }, 
+                {
+                 "height":0,
+                 "id":370,
+                 "name":"wreck bow keel",
+                 "opacity":1,
+                 "polygon":[
+                        {
+                         "x":0,
+                         "y":0
+                        }, 
+                        {
+                         "x":230,
+                         "y":0
+                        }, 
+                        {
+                         "x":330,
+                         "y":-102
+                        }, 
+                        {
+                         "x":340,
+                         "y":-114
+                        }, 
+                        {
+                         "x":295,
+                         "y":-122
+                        }, 
+                        {
+                         "x":250,
+                         "y":-38
+                        }, 
+                        {
+                         "x":35,
+                         "y":-38
+                        }, 
+                        {
+                         "x":-28,
+                         "y":-67
+                        }],
+                 "properties":[
+                        {
+                         "name":"material",
+                         "type":"string",
+                         "value":"wood"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":13780,
+                 "y":2962
+                }, 
+                {
+                 "height":0,
+                 "id":374,
+                 "name":"fishing boat hull",
+                 "opacity":1,
+                 "polygon":[
+                        {
+                         "x":0,
+                         "y":0
+                        }, 
+                        {
+                         "x":390,
+                         "y":-13
+                        }, 
+                        {
+                         "x":365,
+                         "y":65
+                        }, 
+                        {
+                         "x":325,
+                         "y":115
+                        }, 
+                        {
+                         "x":265,
+                         "y":148
+                        }, 
+                        {
+                         "x":80,
+                         "y":150
+                        }, 
+                        {
+                         "x":30,
+                         "y":120
+                        }, 
+                        {
+                         "x":8,
+                         "y":65
+                        }],
+                 "properties":[
+                        {
+                         "name":"material",
+                         "type":"string",
+                         "value":"wood"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":9070,
+                 "y":535
+                }, 
+                {
+                 "height":0,
+                 "id":375,
+                 "name":"fishing boat wheelhouse",
+                 "opacity":1,
+                 "polygon":[
+                        {
+                         "x":0,
+                         "y":0
+                        }, 
+                        {
+                         "x":140,
+                         "y":0
+                        }, 
+                        {
+                         "x":130,
+                         "y":-105
+                        }, 
+                        {
+                         "x":10,
+                         "y":-105
+                        }],
+                 "properties":[
+                        {
+                         "name":"material",
+                         "type":"string",
+                         "value":"wood"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":9150,
+                 "y":540
+                }, 
+                {
+                 "height":0,
+                 "id":376,
+                 "name":"fishing boat mast",
+                 "opacity":1,
+                 "polygon":[
+                        {
+                         "x":0,
+                         "y":0
+                        }, 
+                        {
+                         "x":12,
+                         "y":0
+                        }, 
+                        {
+                         "x":12,
+                         "y":-227
+                        }, 
+                        {
+                         "x":0,
+                         "y":-227
+                        }],
+                 "properties":[
+                        {
+                         "name":"material",
+                         "type":"string",
+                         "value":"wood"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":9372,
+                 "y":532
+                }, 
+                {
+                 "height":0,
+                 "id":377,
+                 "name":"fishing boat window",
+                 "opacity":1,
+                 "polygon":[
+                        {
+                         "x":0,
+                         "y":0
+                        }, 
+                        {
+                         "x":82,
+                         "y":0
+                        }, 
+                        {
+                         "x":79,
+                         "y":-37
+                        }, 
+                        {
+                         "x":3,
+                         "y":-37
+                        }],
+                 "properties":[
+                        {
+                         "name":"material",
+                         "type":"string",
+                         "value":"sand"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":9180,
+                 "y":495
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -5111,7 +5385,7 @@
          "name":"props",
          "objects":[
                 {
-                 "gid":198,
+                 "gid":66,
                  "height":26,
                  "id":248,
                  "name":"starfish_orange",
@@ -5124,7 +5398,7 @@
                  "y":588
                 }, 
                 {
-                 "gid":156,
+                 "gid":24,
                  "height":77,
                  "id":249,
                  "name":"rock_a",
@@ -5137,7 +5411,7 @@
                  "y":656
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":250,
                  "name":"starfish_red",
@@ -5150,7 +5424,7 @@
                  "y":696
                 }, 
                 {
-                 "gid":162,
+                 "gid":30,
                  "height":128,
                  "id":251,
                  "name":"seaweed_grass_b",
@@ -5163,7 +5437,7 @@
                  "y":758
                 }, 
                 {
-                 "gid":196,
+                 "gid":64,
                  "height":89,
                  "id":258,
                  "name":"coral_fire_c",
@@ -5176,7 +5450,7 @@
                  "y":782
                 }, 
                 {
-                 "gid":2147483799,
+                 "gid":2147483667,
                  "height":128,
                  "id":252,
                  "name":"background_seaweed_g",
@@ -5189,7 +5463,7 @@
                  "y":785
                 }, 
                 {
-                 "gid":188,
+                 "gid":56,
                  "height":109,
                  "id":259,
                  "name":"coral_tube_a",
@@ -5202,7 +5476,7 @@
                  "y":794
                 }, 
                 {
-                 "gid":190,
+                 "gid":58,
                  "height":107,
                  "id":257,
                  "name":"coral_tube_c",
@@ -5215,7 +5489,7 @@
                  "y":796
                 }, 
                 {
-                 "gid":160,
+                 "gid":28,
                  "height":128,
                  "id":253,
                  "name":"seaweed_grass_a",
@@ -5228,7 +5502,7 @@
                  "y":810
                 }, 
                 {
-                 "gid":2147483814,
+                 "gid":2147483682,
                  "height":128,
                  "id":254,
                  "name":"seaweed_green_b",
@@ -5241,7 +5515,7 @@
                  "y":852
                 }, 
                 {
-                 "gid":2147483808,
+                 "gid":2147483676,
                  "height":128,
                  "id":255,
                  "name":"seaweed_grass_a",
@@ -5254,7 +5528,7 @@
                  "y":900
                 }, 
                 {
-                 "gid":162,
+                 "gid":30,
                  "height":115,
                  "id":256,
                  "name":"seaweed_grass_b",
@@ -5267,7 +5541,7 @@
                  "y":920
                 }, 
                 {
-                 "gid":180,
+                 "gid":48,
                  "height":128,
                  "id":260,
                  "name":"seaweed_pink_c",
@@ -5280,7 +5554,7 @@
                  "y":1056
                 }, 
                 {
-                 "gid":160,
+                 "gid":28,
                  "height":128,
                  "id":261,
                  "name":"seaweed_grass_a",
@@ -5293,7 +5567,7 @@
                  "y":1080
                 }, 
                 {
-                 "gid":199,
+                 "gid":67,
                  "height":26,
                  "id":262,
                  "name":"starfish_yellow",
@@ -5306,7 +5580,7 @@
                  "y":1102
                 }, 
                 {
-                 "gid":176,
+                 "gid":44,
                  "height":128,
                  "id":106,
                  "name":"seaweed_pink_a",
@@ -5319,7 +5593,7 @@
                  "y":1163
                 }, 
                 {
-                 "gid":190,
+                 "gid":58,
                  "height":116,
                  "id":107,
                  "name":"coral_tube_c",
@@ -5332,7 +5606,7 @@
                  "y":1180
                 }, 
                 {
-                 "gid":188,
+                 "gid":56,
                  "height":109,
                  "id":108,
                  "name":"coral_tube_a",
@@ -5345,7 +5619,7 @@
                  "y":1184
                 }, 
                 {
-                 "gid":199,
+                 "gid":67,
                  "height":29,
                  "id":109,
                  "name":"starfish_yellow",
@@ -5358,7 +5632,7 @@
                  "y":1202
                 }, 
                 {
-                 "gid":145,
+                 "gid":13,
                  "height":115,
                  "id":110,
                  "name":"background_seaweed_a",
@@ -5371,7 +5645,7 @@
                  "y":1321
                 }, 
                 {
-                 "gid":196,
+                 "gid":64,
                  "height":97,
                  "id":111,
                  "name":"coral_fire_c",
@@ -5384,7 +5658,7 @@
                  "y":1349
                 }, 
                 {
-                 "gid":2147483828,
+                 "gid":2147483696,
                  "height":128,
                  "id":112,
                  "name":"seaweed_pink_c",
@@ -5397,7 +5671,7 @@
                  "y":1370
                 }, 
                 {
-                 "gid":158,
+                 "gid":26,
                  "height":90,
                  "id":113,
                  "name":"rock_b",
@@ -5410,7 +5684,7 @@
                  "y":1385
                 }, 
                 {
-                 "gid":162,
+                 "gid":30,
                  "height":128,
                  "id":114,
                  "name":"seaweed_grass_b",
@@ -5423,7 +5697,7 @@
                  "y":1433
                 }, 
                 {
-                 "gid":2147483837,
+                 "gid":2147483705,
                  "height":101,
                  "id":115,
                  "name":"coral_tube_b",
@@ -5436,7 +5710,7 @@
                  "y":1464
                 }, 
                 {
-                 "gid":168,
+                 "gid":36,
                  "height":128,
                  "id":116,
                  "name":"seaweed_green_c",
@@ -5449,7 +5723,7 @@
                  "y":1496
                 }, 
                 {
-                 "gid":194,
+                 "gid":62,
                  "height":137,
                  "id":117,
                  "name":"coral_fire_a",
@@ -5462,7 +5736,7 @@
                  "y":1499
                 }, 
                 {
-                 "gid":2147483838,
+                 "gid":2147483706,
                  "height":107,
                  "id":118,
                  "name":"coral_tube_c",
@@ -5475,7 +5749,7 @@
                  "y":1506
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":30,
                  "id":119,
                  "name":"starfish_red",
@@ -5488,7 +5762,7 @@
                  "y":1518
                 }, 
                 {
-                 "gid":178,
+                 "gid":46,
                  "height":128,
                  "id":120,
                  "name":"seaweed_pink_b",
@@ -5501,7 +5775,7 @@
                  "y":1544
                 }, 
                 {
-                 "gid":180,
+                 "gid":48,
                  "height":115,
                  "id":281,
                  "name":"seaweed_pink_c",
@@ -5514,7 +5788,7 @@
                  "y":1560
                 }, 
                 {
-                 "gid":188,
+                 "gid":56,
                  "height":118,
                  "id":280,
                  "name":"coral_tube_a",
@@ -5527,7 +5801,7 @@
                  "y":1564
                 }, 
                 {
-                 "gid":172,
+                 "gid":40,
                  "height":115,
                  "id":121,
                  "name":"seaweed_orange_a",
@@ -5540,7 +5814,7 @@
                  "y":1592
                 }, 
                 {
-                 "gid":194,
+                 "gid":62,
                  "height":137,
                  "id":279,
                  "name":"coral_fire_a",
@@ -5553,7 +5827,7 @@
                  "y":2024
                 }, 
                 {
-                 "gid":188,
+                 "gid":56,
                  "height":127,
                  "id":147,
                  "name":"coral_tube_a",
@@ -5566,7 +5840,7 @@
                  "y":2145
                 }, 
                 {
-                 "gid":2147483838,
+                 "gid":2147483706,
                  "height":116,
                  "id":148,
                  "name":"coral_tube_c",
@@ -5579,7 +5853,7 @@
                  "y":2150
                 }, 
                 {
-                 "gid":2147483844,
+                 "gid":2147483712,
                  "height":97,
                  "id":149,
                  "name":"coral_fire_c",
@@ -5592,7 +5866,7 @@
                  "y":2156
                 }, 
                 {
-                 "gid":195,
+                 "gid":63,
                  "height":142,
                  "id":146,
                  "name":"coral_fire_b",
@@ -5605,7 +5879,7 @@
                  "y":2160
                 }, 
                 {
-                 "gid":198,
+                 "gid":66,
                  "height":29,
                  "id":150,
                  "name":"starfish_orange",
@@ -5618,7 +5892,7 @@
                  "y":2180
                 }, 
                 {
-                 "gid":189,
+                 "gid":57,
                  "height":101,
                  "id":145,
                  "name":"coral_tube_b",
@@ -5631,7 +5905,7 @@
                  "y":2202
                 }, 
                 {
-                 "gid":180,
+                 "gid":48,
                  "height":128,
                  "id":102,
                  "name":"",
@@ -5644,7 +5918,7 @@
                  "y":2332
                 }, 
                 {
-                 "gid":180,
+                 "gid":48,
                  "height":128,
                  "id":103,
                  "name":"",
@@ -5657,7 +5931,7 @@
                  "y":2332
                 }, 
                 {
-                 "gid":158,
+                 "gid":26,
                  "height":128,
                  "id":100,
                  "name":"",
@@ -5670,7 +5944,7 @@
                  "y":2333
                 }, 
                 {
-                 "gid":178,
+                 "gid":46,
                  "height":128,
                  "id":104,
                  "name":"",
@@ -5683,7 +5957,7 @@
                  "y":2334
                 }, 
                 {
-                 "gid":198,
+                 "gid":66,
                  "height":26,
                  "id":189,
                  "name":"starfish_orange",
@@ -5696,7 +5970,7 @@
                  "y":2339
                 }, 
                 {
-                 "gid":180,
+                 "gid":48,
                  "height":128,
                  "id":101,
                  "name":"",
@@ -5709,7 +5983,7 @@
                  "y":2346
                 }, 
                 {
-                 "gid":145,
+                 "gid":13,
                  "height":141,
                  "id":190,
                  "name":"background_seaweed_a",
@@ -5722,7 +5996,7 @@
                  "y":2352
                 }, 
                 {
-                 "gid":192,
+                 "gid":60,
                  "height":192,
                  "id":192,
                  "name":"kelp_b",
@@ -5735,7 +6009,7 @@
                  "y":2357
                 }, 
                 {
-                 "gid":2147483826,
+                 "gid":2147483694,
                  "height":128,
                  "id":105,
                  "name":"",
@@ -5748,7 +6022,7 @@
                  "y":2358
                 }, 
                 {
-                 "gid":2147483839,
+                 "gid":2147483707,
                  "height":219,
                  "id":193,
                  "name":"kelp_a",
@@ -5761,7 +6035,7 @@
                  "y":2360
                 }, 
                 {
-                 "gid":193,
+                 "gid":61,
                  "height":97,
                  "id":194,
                  "name":"kelp_c",
@@ -5774,7 +6048,7 @@
                  "y":2360
                 }, 
                 {
-                 "gid":191,
+                 "gid":59,
                  "height":178,
                  "id":196,
                  "name":"kelp_a",
@@ -5787,7 +6061,7 @@
                  "y":2369
                 }, 
                 {
-                 "gid":199,
+                 "gid":67,
                  "height":26,
                  "id":195,
                  "name":"starfish_yellow",
@@ -5800,7 +6074,7 @@
                  "y":2370
                 }, 
                 {
-                 "gid":2147483799,
+                 "gid":2147483667,
                  "height":141,
                  "id":191,
                  "name":"background_seaweed_g",
@@ -5813,7 +6087,7 @@
                  "y":2373
                 }, 
                 {
-                 "gid":2147483840,
+                 "gid":2147483708,
                  "height":206,
                  "id":197,
                  "name":"kelp_b",
@@ -5826,7 +6100,7 @@
                  "y":2373
                 }, 
                 {
-                 "gid":2147483849,
+                 "gid":2147483717,
                  "height":80,
                  "id":200,
                  "name":"rock_big",
@@ -5839,7 +6113,7 @@
                  "y":2376
                 }, 
                 {
-                 "gid":191,
+                 "gid":59,
                  "height":192,
                  "id":199,
                  "name":"kelp_a",
@@ -5852,7 +6126,7 @@
                  "y":2379
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":198,
                  "name":"starfish_red",
@@ -5865,7 +6139,7 @@
                  "y":2382
                 }, 
                 {
-                 "gid":192,
+                 "gid":60,
                  "height":178,
                  "id":263,
                  "name":"kelp_b",
@@ -5878,7 +6152,7 @@
                  "y":2384
                 }, 
                 {
-                 "gid":170,
+                 "gid":38,
                  "height":115,
                  "id":188,
                  "name":"seaweed_green_d",
@@ -5891,7 +6165,7 @@
                  "y":2391
                 }, 
                 {
-                 "gid":2147483839,
+                 "gid":2147483707,
                  "height":192,
                  "id":264,
                  "name":"kelp_a",
@@ -5904,7 +6178,7 @@
                  "y":2396
                 }, 
                 {
-                 "gid":168,
+                 "gid":36,
                  "height":128,
                  "id":265,
                  "name":"seaweed_green_c",
@@ -5917,7 +6191,7 @@
                  "y":2406
                 }, 
                 {
-                 "gid":2147483844,
+                 "gid":2147483712,
                  "height":89,
                  "id":278,
                  "name":"coral_fire_c",
@@ -5930,7 +6204,7 @@
                  "y":2422
                 }, 
                 {
-                 "gid":190,
+                 "gid":58,
                  "height":116,
                  "id":277,
                  "name":"coral_tube_c",
@@ -5943,7 +6217,7 @@
                  "y":2424
                 }, 
                 {
-                 "gid":200,
+                 "gid":68,
                  "height":38,
                  "id":266,
                  "name":"rock_flat",
@@ -5956,7 +6230,7 @@
                  "y":2434
                 }, 
                 {
-                 "gid":166,
+                 "gid":34,
                  "height":128,
                  "id":123,
                  "name":"seaweed_green_b",
@@ -5969,7 +6243,7 @@
                  "y":2475
                 }, 
                 {
-                 "gid":156,
+                 "gid":24,
                  "height":90,
                  "id":124,
                  "name":"rock_a",
@@ -5982,7 +6256,7 @@
                  "y":2482
                 }, 
                 {
-                 "gid":156,
+                 "gid":24,
                  "height":102,
                  "id":122,
                  "name":"rock_a",
@@ -5995,7 +6269,7 @@
                  "y":2487
                 }, 
                 {
-                 "gid":147,
+                 "gid":15,
                  "height":115,
                  "id":125,
                  "name":"background_seaweed_c",
@@ -6008,7 +6282,7 @@
                  "y":2506
                 }, 
                 {
-                 "gid":198,
+                 "gid":66,
                  "height":26,
                  "id":126,
                  "name":"starfish_orange",
@@ -6021,7 +6295,7 @@
                  "y":2522
                 }, 
                 {
-                 "gid":2147483806,
+                 "gid":2147483674,
                  "height":102,
                  "id":127,
                  "name":"rock_b",
@@ -6034,7 +6308,7 @@
                  "y":2549
                 }, 
                 {
-                 "gid":170,
+                 "gid":38,
                  "height":128,
                  "id":128,
                  "name":"seaweed_green_d",
@@ -6047,7 +6321,7 @@
                  "y":2565
                 }, 
                 {
-                 "gid":2147483810,
+                 "gid":2147483678,
                  "height":115,
                  "id":130,
                  "name":"seaweed_grass_b",
@@ -6060,7 +6334,7 @@
                  "y":2611
                 }, 
                 {
-                 "gid":2147483848,
+                 "gid":2147483716,
                  "height":38,
                  "id":129,
                  "name":"rock_flat",
@@ -6073,7 +6347,7 @@
                  "y":2614
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":131,
                  "name":"starfish_red",
@@ -6086,7 +6360,7 @@
                  "y":2625
                 }, 
                 {
-                 "gid":198,
+                 "gid":66,
                  "height":26,
                  "id":269,
                  "name":"starfish_orange",
@@ -6099,7 +6373,7 @@
                  "y":2632
                 }, 
                 {
-                 "gid":2147483816,
+                 "gid":2147483684,
                  "height":128,
                  "id":132,
                  "name":"seaweed_green_c",
@@ -6112,7 +6386,7 @@
                  "y":2653
                 }, 
                 {
-                 "gid":156,
+                 "gid":24,
                  "height":102,
                  "id":133,
                  "name":"rock_a",
@@ -6125,7 +6399,7 @@
                  "y":2665
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":273,
                  "name":"starfish_red",
@@ -6138,7 +6412,7 @@
                  "y":2666
                 }, 
                 {
-                 "gid":146,
+                 "gid":14,
                  "height":128,
                  "id":244,
                  "name":"background_seaweed_b",
@@ -6151,7 +6425,7 @@
                  "y":2685
                 }, 
                 {
-                 "gid":170,
+                 "gid":38,
                  "height":128,
                  "id":270,
                  "name":"seaweed_green_d",
@@ -6164,7 +6438,7 @@
                  "y":2708
                 }, 
                 {
-                 "gid":2147483820,
+                 "gid":2147483688,
                  "height":115,
                  "id":182,
                  "name":"seaweed_orange_a",
@@ -6177,7 +6451,7 @@
                  "y":2735
                 }, 
                 {
-                 "gid":174,
+                 "gid":42,
                  "height":90,
                  "id":181,
                  "name":"seaweed_orange_b",
@@ -6190,7 +6464,7 @@
                  "y":2737
                 }, 
                 {
-                 "gid":2147483806,
+                 "gid":2147483674,
                  "height":77,
                  "id":183,
                  "name":"rock_b",
@@ -6203,7 +6477,7 @@
                  "y":2789
                 }, 
                 {
-                 "gid":156,
+                 "gid":24,
                  "height":77,
                  "id":180,
                  "name":"rock_a",
@@ -6216,7 +6490,7 @@
                  "y":2792
                 }, 
                 {
-                 "gid":176,
+                 "gid":44,
                  "height":137.25,
                  "id":267,
                  "name":"seaweed_pink_a",
@@ -6229,7 +6503,7 @@
                  "y":2819.25
                 }, 
                 {
-                 "gid":170,
+                 "gid":38,
                  "height":102,
                  "id":142,
                  "name":"seaweed_green_d",
@@ -6242,7 +6516,7 @@
                  "y":2822
                 }, 
                 {
-                 "gid":2147483814,
+                 "gid":2147483682,
                  "height":128,
                  "id":245,
                  "name":"seaweed_green_b",
@@ -6255,7 +6529,7 @@
                  "y":2850
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":174,
                  "name":"starfish_red",
@@ -6268,7 +6542,7 @@
                  "y":2855
                 }, 
                 {
-                 "gid":180,
+                 "gid":48,
                  "height":115,
                  "id":173,
                  "name":"seaweed_pink_c",
@@ -6281,7 +6555,7 @@
                  "y":2858
                 }, 
                 {
-                 "gid":174,
+                 "gid":42,
                  "height":102,
                  "id":184,
                  "name":"seaweed_orange_b",
@@ -6294,7 +6568,7 @@
                  "y":2873
                 }, 
                 {
-                 "gid":145,
+                 "gid":13,
                  "height":128,
                  "id":268,
                  "name":"background_seaweed_a",
@@ -6307,7 +6581,7 @@
                  "y":2873
                 }, 
                 {
-                 "gid":2147483820,
+                 "gid":2147483688,
                  "height":115,
                  "id":179,
                  "name":"seaweed_orange_a",
@@ -6320,7 +6594,7 @@
                  "y":2882
                 }, 
                 {
-                 "gid":158,
+                 "gid":26,
                  "height":90,
                  "id":136,
                  "name":"rock_b",
@@ -6333,7 +6607,7 @@
                  "y":2903
                 }, 
                 {
-                 "gid":2147483804,
+                 "gid":2147483672,
                  "height":77,
                  "id":185,
                  "name":"rock_a",
@@ -6346,7 +6620,7 @@
                  "y":2937
                 }, 
                 {
-                 "gid":158,
+                 "gid":26,
                  "height":77,
                  "id":178,
                  "name":"rock_b",
@@ -6359,7 +6633,7 @@
                  "y":2939
                 }, 
                 {
-                 "gid":151,
+                 "gid":19,
                  "height":128,
                  "id":274,
                  "name":"background_seaweed_g",
@@ -6372,7 +6646,7 @@
                  "y":2959
                 }, 
                 {
-                 "gid":151,
+                 "gid":19,
                  "height":128,
                  "id":137,
                  "name":"background_seaweed_g",
@@ -6385,7 +6659,7 @@
                  "y":2961
                 }, 
                 {
-                 "gid":2147483793,
+                 "gid":2147483661,
                  "height":128,
                  "id":138,
                  "name":"background_seaweed_a",
@@ -6398,7 +6672,7 @@
                  "y":2961
                 }, 
                 {
-                 "gid":148,
+                 "gid":16,
                  "height":128,
                  "id":151,
                  "name":"background_seaweed_d",
@@ -6411,7 +6685,7 @@
                  "y":2961
                 }, 
                 {
-                 "gid":143,
+                 "gid":11,
                  "height":154,
                  "id":156,
                  "name":"background_rock_a",
@@ -6424,7 +6698,7 @@
                  "y":2961
                 }, 
                 {
-                 "gid":145,
+                 "gid":13,
                  "height":128,
                  "id":157,
                  "name":"background_seaweed_a",
@@ -6437,7 +6711,7 @@
                  "y":2961
                 }, 
                 {
-                 "gid":2147483799,
+                 "gid":2147483667,
                  "height":128,
                  "id":167,
                  "name":"background_seaweed_g",
@@ -6450,7 +6724,7 @@
                  "y":2961
                 }, 
                 {
-                 "gid":200,
+                 "gid":68,
                  "height":42,
                  "id":153,
                  "name":"rock_flat",
@@ -6463,7 +6737,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":201,
+                 "gid":69,
                  "height":100,
                  "id":158,
                  "name":"rock_big",
@@ -6476,7 +6750,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":158,
+                 "gid":26,
                  "height":115,
                  "id":172,
                  "name":"rock_b",
@@ -6489,7 +6763,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":196,
+                 "gid":64,
                  "height":97,
                  "id":246,
                  "name":"coral_fire_c",
@@ -6502,7 +6776,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":172,
+                 "gid":40,
                  "height":128,
                  "id":247,
                  "name":"seaweed_orange_a",
@@ -6515,7 +6789,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":158,
+                 "gid":26,
                  "height":102,
                  "id":271,
                  "name":"rock_b",
@@ -6528,7 +6802,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":2147483808,
+                 "gid":2147483676,
                  "height":128,
                  "id":272,
                  "name":"seaweed_grass_a",
@@ -6541,7 +6815,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":191,
+                 "gid":59,
                  "height":192,
                  "id":275,
                  "name":"kelp_a",
@@ -6554,7 +6828,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":2147483840,
+                 "gid":2147483708,
                  "height":178,
                  "id":276,
                  "name":"kelp_b",
@@ -6567,7 +6841,7 @@
                  "y":2964
                 }, 
                 {
-                 "gid":160,
+                 "gid":28,
                  "height":128,
                  "id":139,
                  "name":"seaweed_grass_a",
@@ -6580,7 +6854,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":162,
+                 "gid":30,
                  "height":128,
                  "id":140,
                  "name":"seaweed_grass_b",
@@ -6593,7 +6867,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":2147483814,
+                 "gid":2147483682,
                  "height":115,
                  "id":141,
                  "name":"seaweed_green_b",
@@ -6606,7 +6880,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":2147483808,
+                 "gid":2147483676,
                  "height":128,
                  "id":143,
                  "name":"seaweed_grass_a",
@@ -6619,7 +6893,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":168,
+                 "gid":36,
                  "height":115,
                  "id":144,
                  "name":"seaweed_green_c",
@@ -6632,7 +6906,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":2147483826,
+                 "gid":2147483694,
                  "height":128,
                  "id":154,
                  "name":"seaweed_pink_b",
@@ -6645,7 +6919,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":2147483842,
+                 "gid":2147483710,
                  "height":151,
                  "id":155,
                  "name":"coral_fire_a",
@@ -6658,7 +6932,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":195,
+                 "gid":63,
                  "height":156,
                  "id":159,
                  "name":"coral_fire_b",
@@ -6672,7 +6946,7 @@
                 },
             
                 {
-                 "gid":190,
+                 "gid":58,
                  "height":116,
                  "id":160,
                  "name":"coral_tube_c",
@@ -6685,7 +6959,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":188,
+                 "gid":56,
                  "height":118,
                  "id":162,
                  "name":"coral_tube_a",
@@ -6698,7 +6972,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":176,
+                 "gid":44,
                  "height":128,
                  "id":163,
                  "name":"seaweed_pink_a",
@@ -6711,7 +6985,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":191,
+                 "gid":59,
                  "height":164,
                  "id":168,
                  "name":"kelp_a",
@@ -6724,7 +6998,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":2147483840,
+                 "gid":2147483708,
                  "height":185,
                  "id":169,
                  "name":"kelp_b",
@@ -6737,7 +7011,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":193,
+                 "gid":61,
                  "height":90,
                  "id":170,
                  "name":"kelp_c",
@@ -6750,7 +7024,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":164,
+                 "gid":32,
                  "height":128,
                  "id":171,
                  "name":"seaweed_green_a",
@@ -6763,7 +7037,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":172,
+                 "gid":40,
                  "height":115,
                  "id":186,
                  "name":"seaweed_orange_a",
@@ -6776,7 +7050,7 @@
                  "y":2967
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":152,
                  "name":"starfish_red",
@@ -6789,7 +7063,7 @@
                  "y":2970
                 }, 
                 {
-                 "gid":199,
+                 "gid":67,
                  "height":26,
                  "id":161,
                  "name":"starfish_yellow",
@@ -6802,7 +7076,7 @@
                  "y":2970
                 }, 
                 {
-                 "gid":199,
+                 "gid":67,
                  "height":26,
                  "id":187,
                  "name":"starfish_yellow",
@@ -6815,7 +7089,7 @@
                  "y":2970
                 }, 
                 {
-                 "gid":156,
+                 "gid":24,
                  "height":77,
                  "id":283,
                  "name":"rock_a",
@@ -6828,7 +7102,7 @@
                  "y":3574
                 }, 
                 {
-                 "gid":199,
+                 "gid":67,
                  "height":26,
                  "id":282,
                  "name":"starfish_yellow",
@@ -6841,7 +7115,7 @@
                  "y":3578
                 }, 
                 {
-                 "gid":148,
+                 "gid":16,
                  "height":115,
                  "id":284,
                  "name":"background_seaweed_d",
@@ -6854,7 +7128,7 @@
                  "y":3731
                 }, 
                 {
-                 "gid":198,
+                 "gid":66,
                  "height":24,
                  "id":285,
                  "name":"starfish_orange",
@@ -6867,7 +7141,7 @@
                  "y":3824
                 }, 
                 {
-                 "gid":2147483806,
+                 "gid":2147483674,
                  "height":77,
                  "id":286,
                  "name":"rock_b",
@@ -6880,7 +7154,7 @@
                  "y":3906
                 }, 
                 {
-                 "gid":143,
+                 "gid":11,
                  "height":102,
                  "id":299,
                  "name":"background_rock_a",
@@ -6893,7 +7167,7 @@
                  "y":3975
                 }, 
                 {
-                 "gid":2147483804,
+                 "gid":2147483672,
                  "height":77,
                  "id":291,
                  "name":"rock_a",
@@ -6906,7 +7180,7 @@
                  "y":4008
                 }, 
                 {
-                 "gid":147,
+                 "gid":15,
                  "height":128,
                  "id":289,
                  "name":"background_seaweed_c",
@@ -6919,7 +7193,7 @@
                  "y":4241
                 }, 
                 {
-                 "gid":144,
+                 "gid":12,
                  "height":141,
                  "id":294,
                  "name":"background_rock_b",
@@ -6932,7 +7206,7 @@
                  "y":4241
                 }, 
                 {
-                 "gid":149,
+                 "gid":17,
                  "height":128,
                  "id":297,
                  "name":"background_seaweed_e",
@@ -6945,7 +7219,7 @@
                  "y":4241
                 }, 
                 {
-                 "gid":158,
+                 "gid":26,
                  "height":102,
                  "id":288,
                  "name":"rock_b",
@@ -6958,7 +7232,7 @@
                  "y":4246
                 }, 
                 {
-                 "gid":201,
+                 "gid":69,
                  "height":100,
                  "id":293,
                  "name":"rock_big",
@@ -6971,7 +7245,7 @@
                  "y":4246
                 }, 
                 {
-                 "gid":200,
+                 "gid":68,
                  "height":42,
                  "id":295,
                  "name":"rock_flat",
@@ -6984,7 +7258,7 @@
                  "y":4246
                 }, 
                 {
-                 "gid":156,
+                 "gid":24,
                  "height":102,
                  "id":298,
                  "name":"rock_a",
@@ -6997,7 +7271,7 @@
                  "y":4246
                 }, 
                 {
-                 "gid":199,
+                 "gid":67,
                  "height":26,
                  "id":287,
                  "name":"starfish_yellow",
@@ -7010,7 +7284,7 @@
                  "y":4250
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":290,
                  "name":"starfish_red",
@@ -7023,7 +7297,7 @@
                  "y":4250
                 }, 
                 {
-                 "gid":197,
+                 "gid":65,
                  "height":28,
                  "id":292,
                  "name":"starfish_red",
@@ -7036,7 +7310,7 @@
                  "y":4250
                 }, 
                 {
-                 "gid":198,
+                 "gid":66,
                  "height":26,
                  "id":296,
                  "name":"starfish_orange",
@@ -7047,6 +7321,201 @@
                  "width":42,
                  "x":7219,
                  "y":4250
+                }, 
+                {
+                 "gid":46,
+                 "height":115,
+                 "id":355,
+                 "name":"seaweed_pink_b",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":115,
+                 "x":14862,
+                 "y":2416
+                }, 
+                {
+                 "gid":65,
+                 "height":28,
+                 "id":356,
+                 "name":"starfish_red",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":42,
+                 "x":15069,
+                 "y":2016
+                }, 
+                {
+                 "gid":66,
+                 "height":26,
+                 "id":357,
+                 "name":"starfish_orange",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":42,
+                 "x":13159,
+                 "y":2624
+                }, 
+                {
+                 "gid":2147483686,
+                 "height":115,
+                 "id":358,
+                 "name":"seaweed_green_d",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":115,
+                 "x":14142,
+                 "y":2572
+                }, 
+                {
+                 "gid":67,
+                 "height":26,
+                 "id":359,
+                 "name":"starfish_yellow",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":42,
+                 "x":13899,
+                 "y":2676
+                }, 
+                {
+                 "gid":68,
+                 "height":38,
+                 "id":360,
+                 "name":"rock_flat",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":107,
+                 "x":14006,
+                 "y":2636
+                }, 
+                {
+                 "gid":48,
+                 "height":115,
+                 "id":361,
+                 "name":"seaweed_pink_c",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":115,
+                 "x":11742,
+                 "y":2384
+                }, 
+                {
+                 "gid":26,
+                 "height":90,
+                 "id":362,
+                 "name":"rock_b",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":90,
+                 "x":12015,
+                 "y":2396
+                }, 
+                {
+                 "gid":2147483682,
+                 "height":115,
+                 "id":363,
+                 "name":"seaweed_green_b",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":115,
+                 "x":12092,
+                 "y":2402
+                }, 
+                {
+                 "gid":65,
+                 "height":28,
+                 "id":364,
+                 "name":"starfish_red",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":42,
+                 "x":12299,
+                 "y":2418
+                }, 
+                {
+                 "gid":62,
+                 "height":137,
+                 "id":365,
+                 "name":"coral_fire_a",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":72,
+                 "x":8359,
+                 "y":2916
+                }, 
+                {
+                 "gid":2147483712,
+                 "height":97,
+                 "id":366,
+                 "name":"coral_fire_c",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":66,
+                 "x":9567,
+                 "y":2982
+                }, 
+                {
+                 "gid":13,
+                 "height":115,
+                 "id":367,
+                 "name":"background_seaweed_a",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":115,
+                 "x":5042,
+                 "y":3556
+                }, 
+                {
+                 "gid":2147483659,
+                 "height":102,
+                 "id":368,
+                 "name":"background_rock_a",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":102,
+                 "x":5899,
+                 "y":3764
+                }, 
+                {
+                 "gid":15,
+                 "height":115,
+                 "id":369,
+                 "name":"background_seaweed_c",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":115,
+                 "x":6292,
+                 "y":3918
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -7184,7 +7653,7 @@
          "name":"seagulls",
          "objects":[
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":69,
                  "name":"seagull",
@@ -7208,7 +7677,7 @@
                  "y":509
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":70,
                  "name":"seagull",
@@ -7232,7 +7701,7 @@
                  "y":559
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":71,
                  "name":"seagull",
@@ -7256,7 +7725,7 @@
                  "y":494
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":72,
                  "name":"seagull",
@@ -7280,7 +7749,7 @@
                  "y":539
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":73,
                  "name":"seagull",
@@ -7304,7 +7773,7 @@
                  "y":519
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":74,
                  "name":"seagull",
@@ -7328,7 +7797,7 @@
                  "y":569
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":81,
                  "name":"seagull",
@@ -7352,7 +7821,7 @@
                  "y":534
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":82,
                  "name":"seagull",
@@ -7376,7 +7845,7 @@
                  "y":569
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":83,
                  "name":"seagull",
@@ -7400,7 +7869,7 @@
                  "y":499
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":84,
                  "name":"seagull",
@@ -7424,7 +7893,7 @@
                  "y":529
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":313,
                  "name":"seagull",
@@ -7448,7 +7917,7 @@
                  "y":559
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":314,
                  "name":"seagull",
@@ -7472,7 +7941,7 @@
                  "y":539
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":315,
                  "name":"seagull",
@@ -7496,7 +7965,7 @@
                  "y":519
                 }, 
                 {
-                 "gid":142,
+                 "gid":10,
                  "height":58,
                  "id":316,
                  "name":"seagull",
@@ -7697,8 +8166,73 @@
                  "type":"",
                  "visible":true,
                  "width":0,
-                 "x":13645,
-                 "y":2790
+                 "x":13150,
+                 "y":2430
+                }, 
+                {
+                 "height":0,
+                 "id":350,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":7950,
+                 "y":1330
+                }, 
+                {
+                 "height":0,
+                 "id":351,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":8250,
+                 "y":1480
+                }, 
+                {
+                 "height":0,
+                 "id":352,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":8050,
+                 "y":1680
+                }, 
+                {
+                 "height":0,
+                 "id":353,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":7900,
+                 "y":1930
+                }, 
+                {
+                 "height":0,
+                 "id":354,
+                 "name":"mine",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":8300,
+                 "y":1180
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -7707,18 +8241,18 @@
          "y":0
         }],
  "nextlayerid":17,
- "nextobjectid":350,
+ "nextobjectid":378,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
  "tileheight":128,
  "tilesets":[
         {
-         "firstgid":133,
+         "firstgid":1,
          "source":"sky.tsj"
         }, 
         {
-         "firstgid":143,
+         "firstgid":11,
          "source":"props.tsj"
         }],
  "tilewidth":128,

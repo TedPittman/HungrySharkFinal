@@ -32,18 +32,13 @@ The window opens maximized. Set `MAXIMIZED = False` in `src/constants.py` for a 
 
 Swim around the ocean eating fish and staying alive as long as you can.
 
-- Your health drains all the time, faster the faster you swim, and faster the longer the
-  game goes on. Eating fish and seagulls gives health back. When health runs out the game
-  is over.
+- Your health drains all the time, and drains more the faster you swim, and drains quicker the longer the game goes on. Eating fish and seagulls gives health back. When health runs out the game ends.
 - Fish: 100 points each. They scatter when you get close.
-- Anglerfish: 400 points each. Three of them live down in the deep trench; look for their
-  glowing lures. An eaten one is replaced once you swim away.
+- Anglerfish: 400 points each. Three of them live down in the deep trench.
 - Seagulls: 250 points each. Swim up fast to leap out of the water and catch them.
 - The enemy shark patrols the caves and chases you when it sees you. Its bite takes 100
-  health (a tenth of a full bar). Lure it into the mines: after 3 mine hits it dies and you
-  get 500 points.
-  A new one shows up 20 seconds later.
-- Mines take 200 health if you touch one. Volcanic vents push you up and burn you a little.
+  health (a tenth of a full bar). Lure it into the mines: after 3 mine hits it dies and you get 500 points. A new one respawns 20 seconds later.
+- Mines take 200 health. Volcanic vents push you up and burn you slowly.
 
 ## Controls
 
@@ -56,9 +51,7 @@ Esc                   back to the main menu
 
 On the main menu: Enter plays, L opens the leaderboard, Esc quits.
 
-The **Debug Mode** button on the main menu (red while on) draws hit boxes, the enemy shark's
-patrol routes, trail and state, and turns off hunger, vent burns and boost drain for testing
-(mines and the enemy shark still hurt).
+The **Debug Mode** button on the main menu (red while on) draws hit boxes, the enemy shark's patrol routes, trail and state, and turns off hunger, vent burns and boost drain for testing (mines and the enemy shark still hurt).
 
 ## Leaderboard
 
@@ -75,8 +68,7 @@ the size of the world (Map > Resize Map in Tiled; give it an offset to add room 
 or top). Open it in Tiled (https://www.mapeditor.org), change it, save, and run the game.
 
 The map, west to east: a beach and pier with seagrass shallows, the cave, the stone arch,
-the reef, the volcano, the grotto (now a tunnel under a headland), a shipwreck and the outer
-reef wall. Under the sea floor is the abyss, a small cave system: a shaft down from the
+the reef, the volcano, a fishing boat, the grotto, a shipwreck, and the outer reef wall. Under the sea floor is the abyss, a small cave system: a shaft down from the
 cave floor and one from the reef, a narrow tunnel, a pocket, a chamber, and an updraft
 shaft beside the east boulder that blows the shark back up, a quick way out (it's too strong
 to swim down, even boosting).
@@ -118,9 +110,7 @@ guides          notes while editing; ignored by the game
 
 The "sky" tileset (maps/sky.tsj) is the cloud and seagull pictures, and the "props"
 tileset (maps/props.tsj) is every decoration picture, each shown on its own: the Kenney
-rocks, seaweed, background pieces and bubbles, plus coral, kelp, starfish, rocks and sand
-from images/props/. To add a picture to either, open the tileset in Tiled and use
-"Add Tiles".
+rocks, seaweed, background pieces and bubbles, plus coral, kelp, starfish, rocks and sand from images/props/
 
 ## Credits
 
@@ -135,7 +125,6 @@ Props (images/props/):
 - undersea/: coral, kelp, starfish, rocks and sand cut from "A few undersea assets" by
   AdebGameSoft (https://opengameart.org/content/a-few-undersea-assets), CC0
 
-Each of those folders has a license note with its source.
 
 Music: the theme song was made by Lucas Eggers.
 
